@@ -7,12 +7,6 @@ from __future__ import annotations
 
 import streamlit as st
 
-st.set_page_config(
-    page_title="Mini-VPN | Client–Server",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
 if "theme" not in st.session_state:
     st.session_state.theme = "Dark"
 if "demo_connected" not in st.session_state:
