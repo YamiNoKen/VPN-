@@ -15,7 +15,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the data flow, API endpoints, reposit
 
 ## Setup
 
-Use Python 3.10 or newer. Create and activate a virtual environment, then install the project dependencies:
+Use **Python 3.11** to match the project specification. Create and activate a virtual environment, then install the project dependencies:
 
 ```bash
 python -m venv .venv
@@ -24,7 +24,7 @@ python -m venv .venv
 Windows PowerShell:
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 ```
 
 Linux/macOS:
