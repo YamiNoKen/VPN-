@@ -1,269 +1,244 @@
-"""Modern Streamlit Analyst workspace for the Mini-VPN project.
+"""Mini-VPN Analyst — polished Streamlit interface skeleton.
 
-Phase 1 is a dashboard/API demonstration. Values are only displayed when
-returned by the Flask API; future workflow actions are intentionally marked
-as planned until their backend modules exist.
+The dashboard uses clearly labelled preview data while the Phase 1 API is
+unavailable. API responses replace preview values when available.
 """
 from __future__ import annotations
 
 from typing import Any
-
 import pandas as pd
 import streamlit as st
 
 try:
-    from client.api import (
-        ApiUnavailableError,
-        get_alerts,
-        get_health,
-        get_status,
-        get_traffic,
-    )
-except ModuleNotFoundError:  # Also support: streamlit run app.py from client/
+    from client.api import ApiUnavailableError, get_alerts, get_health, get_status, get_traffic
+except ModuleNotFoundError:
     from api import ApiUnavailableError, get_alerts, get_health, get_status, get_traffic
 
+st.set_page_config(page_title="Mini-VPN | Analyst Console", page_icon="🛡️",
+                   layout="wide", initial_sidebar_state="expanded")
 
-st.set_page_config(
-    page_title="Mini-VPN | Analyst",
-    page_icon="🛡️",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root { --accent:#2563eb; --muted:#64748b; }
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+.stApp { background:var(--background-color); }
+.block-container { max-width:1500px; padding-top:1.55rem; padding-bottom:3rem; }
+[data-testid="stSidebar"] { border-right:1px solid rgba(100,116,139,.16); }
+[data-testid="stSidebar"] > div:first-child { padding-top:1.7rem; }
+[data-testid="stMetric"] { background:var(--secondary-background-color); border:1px solid rgba(100,116,139,.16); padding:17px 18px; border-radius:14px; }
+[data-testid="stMetricLabel"] { font-weight:600; }
+div[data-testid="stAlert"] { border-radius:12px; }
+.stButton > button, .stDownloadButton > button { border-radius:10px; font-weight:600; }
+div[data-testid="stRadio"] label { padding:5px 4px; }
+.eyebrow { color:#64748b; text-transform:uppercase; letter-spacing:.13em; font-size:.70rem; font-weight:800; }
+.hero { border-radius:18px; padding:25px 28px; color:white;
+        background:linear-gradient(115deg,#14233f 0%,#1d3d70 58%,#2563eb 100%);
+        margin:4px 0 20px 0; }
+.hero-kicker { color:#bfdbfe; font-size:.72rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; }
+.hero h1 { color:white; font-size:2rem; line-height:1.15; margin:.45rem 0 .45rem 0; }
+.hero p { color:#dbeafe; margin:0; font-size:.94rem; }
+.pill { display:inline-block; border:1px solid rgba(255,255,255,.3); color:#e0f2fe;
+        border-radius:99px; padding:5px 10px; font-size:.72rem; font-weight:700; }
+.section-head { font-size:1.08rem; font-weight:750; margin:.45rem 0 .15rem 0; }
+.subtle { color:var(--muted); font-size:.86rem; }
+.panel { border:1px solid rgba(100,116,139,.18); border-radius:14px; padding:16px 18px; background:var(--secondary-background-color); }
+.step { border:1px solid rgba(100,116,139,.18); border-radius:12px; padding:13px; min-height:108px; background:var(--secondary-background-color); }
+.step-no { color:#2563eb; font-weight:800; font-size:.72rem; letter-spacing:.08em; }
+.step-title { font-weight:700; margin-top:7px; }
+.step-state { color:#64748b; font-size:.76rem; margin-top:5px; }
+</style>
+""", unsafe_allow_html=True)
 
-st.markdown(
-    """
-    <style>
-      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
-      html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-      .block-container { padding-top: 1.8rem; padding-bottom: 3rem; max-width: 1500px; }
-      [data-testid="stSidebar"] { border-right: 1px solid rgba(128,128,128,.18); }
-      [data-testid="stMetric"] {
-        background: var(--secondary-background-color);
-        border: 1px solid rgba(128,128,128,.16);
-        padding: 16px 18px; border-radius: 12px;
-      }
-      .eyebrow { color: #64748b; font-size: .75rem; font-weight: 700;
-                 letter-spacing: .10em; text-transform: uppercase; }
-      .muted { color: #64748b; font-size: .9rem; }
-      .section-card { border: 1px solid rgba(128,128,128,.18);
-                      border-radius: 12px; padding: 16px 18px; }
-      div[data-testid="stAlert"] { border-radius: 10px; }
-      .stButton > button { border-radius: 9px; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+PAGES = {
+    "Overview": "⌂",
+    "Performance": "⌁",
+    "Traffic Dataset": "▦",
+    "AI Classification": "✳",
+    "Countermeasures": "◇",
+    "Evaluation & Reports": "▤",
+    "Event Logs": "≡",
+}
 
+PREVIEW = {
+    "status": {"vpn_status":"Not connected", "connected_clients":0},
+    "traffic": {"total_flows":1240, "throughput_mbps":82.6, "latency_ms":4.2,
+                "packet_loss_percent":0.3, "total_bytes":"2.4 GB"},
+    "alerts": {"total":3, "alerts":[
+        {"time":"09:42:18","severity":"Medium","event":"Unusual packet-size pattern","source":"Flow #0841","status":"Under review"},
+        {"time":"09:31:06","severity":"Low","event":"New dataset generated","source":"Analyst workspace","status":"Informational"},
+        {"time":"09:12:44","severity":"High","event":"Authentication test rejected","source":"Test client 02","status":"Observed"},
+    ]},
+}
+def fetch(loader):
+    try:
+        return loader(), None
+    except ApiUnavailableError as exc:
+        return {}, str(exc)
 
-PAGES = [
-    "Overview",
-    "Performance",
-    "Traffic Dataset",
-    "AI Classification",
-    "Countermeasures",
-    "Evaluation & Reports",
-    "Event Logs",
-]
-
-
-def fetch_data() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], list[str]]:
-    """Fetch Phase 1 API resources independently so one failure doesn't hide all pages."""
-    resources = {
-        "health": get_health,
-        "status": get_status,
-        "traffic": get_traffic,
-        "alerts": get_alerts,
-    }
-    data: dict[str, Any] = {}
-    errors: list[str] = []
-    for name, loader in resources.items():
-        try:
-            data[name] = loader()
-        except ApiUnavailableError as exc:
-            errors.append(str(exc))
-            data[name] = {}
-    return data["health"], data["status"], data["traffic"], data["alerts"], errors
-
-
-def first_value(payload: dict[str, Any], *keys: str) -> Any:
-    """Read the first present key without assuming one exact API schema."""
+def val(data: dict[str, Any], *keys: str, default=None):
     for key in keys:
-        if key in payload and payload[key] is not None:
-            return payload[key]
-    return None
+        if data.get(key) is not None:
+            return data[key]
+    return default
 
-
-def display_value(value: Any, suffix: str = "") -> str:
-    if value is None:
-        return "—"
-    if isinstance(value, bool):
-        return "Yes" if value else "No"
-    return f"{value}{suffix}"
-
-
-def show_json_table(payload: Any, empty_message: str) -> None:
-    if isinstance(payload, list) and payload:
-        st.dataframe(pd.json_normalize(payload), use_container_width=True, hide_index=True)
-    elif isinstance(payload, dict) and payload:
-        st.dataframe(
-            pd.DataFrame([{"Field": key, "Value": str(value)} for key, value in payload.items()]),
-            use_container_width=True,
-            hide_index=True,
-        )
+def table(data, empty):
+    if isinstance(data, list) and data:
+        st.dataframe(pd.json_normalize(data), use_container_width=True, hide_index=True)
+    elif isinstance(data, dict) and data:
+        st.dataframe(pd.DataFrame([{"Property":k.replace("_"," ").title(),"Value":str(v)} for k,v in data.items()]),
+                     use_container_width=True, hide_index=True)
     else:
-        st.info(empty_message)
+        st.caption(empty)
 
+def planned(title, body):
+    st.info(f"**{title} — planned integration.** {body}")
 
-def planned_notice(feature: str, detail: str) -> None:
-    st.info(f"**{feature} is a planned integration.** {detail}")
-
-
+# Sidebar
 with st.sidebar:
-    st.markdown("## 🛡️ Mini-VPN")
-    st.caption("SECURITY ANALYST WORKSPACE")
-    st.divider()
-    selected_page = st.radio("WORKSPACE", PAGES, label_visibility="collapsed")
-    st.divider()
-    st.caption("PROJECT PHASE")
-    st.markdown("**Phase 1 · Dashboard & API**")
-    st.caption("Local demonstration · No production VPN controls")
-    if st.button("↻ Refresh data", use_container_width=True):
-        st.cache_data.clear()
-        st.rerun()
-
-health, status, traffic, alerts, api_errors = fetch_data()
-
-header_left, header_right = st.columns([4, 1])
-with header_left:
-    st.markdown('<div class="eyebrow">MINI-VPN / ANALYST</div>', unsafe_allow_html=True)
-    st.title(selected_page)
-    st.caption("Encrypted traffic analysis and countermeasure evaluation workspace")
-with header_right:
+    st.markdown("<div style='font-size:1.35rem;font-weight:800'>🛡️ Mini-VPN</div><div class='eyebrow'>ANALYST CONSOLE</div>", unsafe_allow_html=True)
     st.write("")
-    if api_errors:
-        st.warning("API connection issue")
-    else:
-        st.success("API reachable")
+    st.caption("WORKSPACE")
+    page = st.radio("Navigation", list(PAGES), format_func=lambda x:f"{PAGES[x]}   {x}",
+                    label_visibility="collapsed")
+    st.divider()
+    st.caption("ENVIRONMENT")
+    st.markdown("**Local laboratory**")
+    st.caption("Phase 1 · Dashboard & API")
+    st.write("")
+    if st.button("↻  Refresh workspace", use_container_width=True):
+        st.rerun()
+    st.divider()
+    st.markdown("<div class='subtle'>MINI-VPN PROJECT<br>Security analysis laboratory</div>", unsafe_allow_html=True)
 
-if api_errors:
-    with st.expander("Backend connection details", expanded=True):
-        st.warning(
-            "The dashboard is running, but one or more Flask endpoints could not be reached. "
-            "Start the API at the configured local URL and refresh."
-        )
-        for error in api_errors:
-            st.code(error, language="text")
+health, health_err = fetch(get_health)
+status, status_err = fetch(get_status)
+traffic, traffic_err = fetch(get_traffic)
+alerts, alerts_err = fetch(get_alerts)
+errors = [e for e in [health_err,status_err,traffic_err,alerts_err] if e]
+api_live = not errors
+
+# API data wins; preview values are visibly labelled when API is unavailable.
+using_preview = not api_live
+if using_preview:
+    status = status or PREVIEW["status"]
+    traffic = traffic or PREVIEW["traffic"]
+    alerts = alerts or PREVIEW["alerts"]
+
+titles = {
+"Overview":("Your security workspace","A clear view of the encrypted-traffic experiment, from collection to evaluation."),
+"Performance":("Network performance","Understand the performance cost of tunnelling and traffic protection."),
+"Traffic Dataset":("Traffic dataset","Prepare, inspect and label controlled encrypted-flow experiments."),
+"AI Classification":("AI classification","Measure how accurately encrypted flows reveal application identity."),
+"Countermeasures":("Countermeasure lab","Configure traffic protections and understand their performance trade-offs."),
+"Evaluation & Reports":("Experiment evaluation","Compare privacy improvement against network overhead."),
+"Event Logs":("Event timeline","Review notable system, tunnel and experiment events."),
+}
+headline, subtitle = titles[page]
+st.markdown(f"<div class='eyebrow'>MINI-VPN / ANALYST WORKSPACE</div>", unsafe_allow_html=True)
+st.markdown(f"<div class='hero'><div class='hero-kicker'>SECURITY ANALYSIS PLATFORM &nbsp; <span class='pill'>{'PREVIEW MODE' if using_preview else 'API CONNECTED'}</span></div><h1>{headline}</h1><p>{subtitle}</p></div>", unsafe_allow_html=True)
+
+if using_preview:
+    st.warning("Preview mode · The Flask API is not fully reachable. Example values below are illustrative only and are not live VPN measurements.")
 else:
-    st.caption("Connected to the local Flask API. Phase 1 responses may contain simulated data.")
+    st.success("Connected to the local Flask API. Check the backend's data source before treating measurements as live telemetry.")
 
-# Phase 1 payloads are expected to be demonstration data. Keep that visible.
-if status or traffic or alerts:
-    st.info("Phase 1 demonstration: API-provided sample data is not live VPN telemetry.")
-
-
-if selected_page == "Overview":
-    st.markdown("### Experiment snapshot")
-    a, b, c, d = st.columns(4)
-    a.metric("VPN status", display_value(first_value(status, "vpn_status", "status", "state")))
-    b.metric("Connected clients", display_value(first_value(status, "connected_clients", "clients_count")))
-    c.metric("Traffic volume", display_value(first_value(traffic, "total_bytes", "total_traffic", "traffic_volume")))
-    d.metric("Security alerts", display_value(first_value(alerts, "total", "count", "alert_count")))
-    st.markdown("### Current project workflow")
-    stages = [
-        ("01", "Generate traffic", "Planned integration"),
-        ("02", "Capture and label flows", "Planned integration"),
-        ("03", "Extract features and classify", "Planned integration"),
-        ("04", "Apply countermeasures", "Planned integration"),
-        ("05", "Compare and report", "Planned integration"),
-    ]
-    cols = st.columns(len(stages))
-    for col, (number, title, state) in zip(cols, stages):
-        with col:
-            st.markdown(f"**{number} · {title}**")
-            st.caption(state)
-    left, right = st.columns(2)
+if page == "Overview":
+    st.markdown("<div class='section-head'>Experiment at a glance</div><div class='subtle'>A quick summary of the current laboratory session.</div>", unsafe_allow_html=True)
+    m1,m2,m3,m4 = st.columns(4)
+    m1.metric("VPN session", val(status,"vpn_status","status","state",default="—"))
+    m2.metric("Connected clients", val(status,"connected_clients","clients_count",default="—"))
+    m3.metric("Flows analysed", val(traffic,"total_flows","flow_count",default="—"))
+    m4.metric("Security events", val(alerts,"total","count","alert_count",default="—"))
+    st.write("")
+    st.markdown("<div class='section-head'>Experiment workflow</div><div class='subtle'>The stages that take an Analyst from traffic generation to measurable privacy evaluation.</div>", unsafe_allow_html=True)
+    steps=[("01","Generate traffic","Traffic generator"),("02","Build dataset","Capture · features · labels"),("03","Classify flows","Scikit-learn model"),("04","Apply protections","Padding · smoothing"),("05","Evaluate results","Privacy · overhead")]
+    cols=st.columns(5)
+    for col,(n,t,d) in zip(cols,steps):
+        with col: st.markdown(f"<div class='step'><div class='step-no'>STEP {n}</div><div class='step-title'>{t}</div><div class='step-state'>{d}</div><div class='step-state'>◷ Planned</div></div>",unsafe_allow_html=True)
+    st.write("")
+    left,right=st.columns([1.25,1])
     with left:
-        st.markdown("### Traffic summary")
-        show_json_table(traffic, "No traffic statistics have been returned by the API yet.")
+        st.markdown("<div class='section-head'>Traffic snapshot</div>",unsafe_allow_html=True)
+        q1,q2,q3=st.columns(3)
+        q1.metric("Throughput",val(traffic,"throughput_mbps",default="—"),"Mbps" if val(traffic,"throughput_mbps") is not None else None)
+        q2.metric("Latency",val(traffic,"latency_ms",default="—"),"ms" if val(traffic,"latency_ms") is not None else None)
+        q3.metric("Packet loss",val(traffic,"packet_loss_percent",default="—"),"%" if val(traffic,"packet_loss_percent") is not None else None)
+        st.markdown("<div class='panel'><b>Traffic volume</b><br><span class='subtle'>Reported by the Phase 1 traffic endpoint</span></div>",unsafe_allow_html=True)
+        st.metric("Total transferred",val(traffic,"total_bytes","traffic_volume",default="—"))
     with right:
-        st.markdown("### Recent alerts")
-        alert_rows = first_value(alerts, "alerts", "items", "results")
-        show_json_table(alert_rows if alert_rows is not None else alerts,
-                        "No alert records have been returned by the API yet.")
+        st.markdown("<div class='section-head'>Recent security events</div>",unsafe_allow_html=True)
+        rows=val(alerts,"alerts","items","results",default=[])
+        if rows: st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
+        else: st.info("No alert records returned by the API.")
 
-elif selected_page == "Performance":
-    st.markdown("### Network performance")
-    st.caption("The page is ready for measured values; Phase 1 does not yet collect live tunnel metrics.")
-    x, y, z = st.columns(3)
-    x.metric("Throughput", display_value(first_value(traffic, "throughput_mbps", "throughput"), " Mbps"))
-    y.metric("Latency", display_value(first_value(traffic, "latency_ms", "latency"), " ms"))
-    z.metric("Packet loss", display_value(first_value(traffic, "packet_loss_percent", "packet_loss"), "%"))
-    st.markdown("### API traffic response")
-    show_json_table(traffic, "Performance metrics will appear when the backend exposes them.")
-    planned_notice("Direct vs VPN comparison",
-                   "Requires a measurement module that records both baselines using the same test conditions.")
+elif page == "Performance":
+    st.markdown("#### Key network indicators")
+    c1,c2,c3=st.columns(3)
+    c1.metric("Throughput",val(traffic,"throughput_mbps",default="—"),"Mbps" if val(traffic,"throughput_mbps") is not None else None)
+    c2.metric("Latency",val(traffic,"latency_ms",default="—"),"ms" if val(traffic,"latency_ms") is not None else None)
+    c3.metric("Packet loss",val(traffic,"packet_loss_percent",default="—"),"%" if val(traffic,"packet_loss_percent") is not None else None)
+    planned("Direct vs VPN benchmark","A measurement runner must record both paths under matching test conditions before comparison charts can be populated.")
+    st.markdown("#### Metrics returned by API"); table(traffic,"No performance payload is available.")
 
-elif selected_page == "Traffic Dataset":
-    st.markdown("### Dataset workspace")
-    planned_notice("Traffic generation and capture",
-                   "The current Phase 1 API has no dataset-generation or packet-capture endpoint. "
-                   "This page reserves the workspace without claiming that flows are being collected.")
-    st.markdown("#### Dataset requirements")
-    st.write("- Generate controlled test traffic for supported application categories.")
-    st.write("- Extract flow metadata such as packet sizes, timing and direction.")
-    st.write("- Label generated flows and inspect individual records.")
-    st.write("- Export the resulting dataset as CSV.")
-    st.markdown("#### Available traffic response")
-    show_json_table(traffic, "No traffic data is currently available.")
+elif page == "Traffic Dataset":
+    planned("Traffic generation and capture","The current API has no generation or capture endpoint. These controls will be connected once the traffic module and API contract are implemented.")
+    c1,c2=st.columns(2)
+    with c1:
+        st.markdown("#### Dataset preparation")
+        st.selectbox("Application category",["Web browsing","Video streaming","SSH / remote access","File transfer","Other controlled traffic"],disabled=True)
+        st.number_input("Target flow count",min_value=1,max_value=10000,value=100,disabled=True)
+        st.button("＋ Generate traffic",disabled=True,use_container_width=True)
+    with c2:
+        st.markdown("#### Dataset management")
+        st.file_uploader("Import labelled CSV",type=["csv"],disabled=True)
+        st.button("Download dataset",disabled=True,use_container_width=True)
+    st.markdown("#### Flow records"); table(traffic,"Flow records will appear here after capture is implemented.")
 
-elif selected_page == "AI Classification":
-    st.markdown("### Machine-learning analysis")
-    planned_notice("Model training and prediction",
-                   "The scikit-learn pipeline and its API endpoints have not been implemented in Phase 1.")
-    st.write("The completed page will contain:")
-    st.write("- Model training status and selected feature set.")
-    st.write("- Prediction results for selected encrypted flows.")
-    st.write("- Accuracy, precision, recall and confusion matrix.")
-    st.write("- Classification execution time.")
-    st.caption("No model metrics are displayed until they are produced by a real training/evaluation run.")
+elif page == "AI Classification":
+    planned("Model training and prediction","The scikit-learn pipeline is a later integration. No training or prediction is executed by this frontend skeleton.")
+    a,b,c=st.columns(3); a.metric("Model status","Not trained"); b.metric("Accuracy","—"); c.metric("Inference time","—")
+    st.markdown("#### Classification workspace")
+    st.selectbox("Model",["Random Forest","Other implemented model"],disabled=True)
+    st.button("Train model",disabled=True)
+    st.markdown("#### Evaluation outputs")
+    x,y=st.columns(2)
+    with x: st.markdown("**Confusion matrix**"); st.caption("Available after a real evaluation run.")
+    with y: st.markdown("**Per-class precision / recall**"); st.caption("Available after a real evaluation run.")
 
-elif selected_page == "Countermeasures":
-    st.markdown("### Traffic protection controls")
-    planned_notice("Countermeasure execution",
-                   "Padding and traffic smoothing controls are placeholders. No network changes are made by this page.")
-    one, two = st.columns(2)
-    with one:
+elif page == "Countermeasures":
+    planned("Protection controls","Controls are intentionally disabled until backend actions, validation and safe experiment boundaries are implemented.")
+    a,b=st.columns(2)
+    with a:
         st.markdown("#### Fixed-size padding")
-        st.toggle("Enable padding", value=False, disabled=True, key="padding_disabled")
-        st.number_input("Target packet size (bytes)", min_value=64, value=1200, disabled=True)
-        st.caption("Waiting for the countermeasure module and backend contract.")
-    with two:
+        st.toggle("Enable padding",disabled=True)
+        st.number_input("Target packet size (bytes)",min_value=64,value=1200,disabled=True)
+        st.caption("Adds padding to reduce packet-size information leakage.")
+    with b:
         st.markdown("#### Traffic smoothing")
-        st.toggle("Enable traffic smoothing", value=False, disabled=True, key="smoothing_disabled")
-        st.slider("Smoothing intensity", min_value=1, max_value=10, value=5, disabled=True)
-        st.caption("Waiting for the countermeasure module and backend contract.")
-    st.warning("Controls are disabled intentionally; this frontend skeleton cannot alter network traffic.")
+        st.toggle("Enable traffic smoothing",disabled=True)
+        st.slider("Smoothing intensity",1,10,5,disabled=True)
+        st.caption("Changes timing patterns to reduce traffic-analysis signals.")
+    st.warning("No network settings are modified by this prototype.")
 
-elif selected_page == "Evaluation & Reports":
-    st.markdown("### Before / after evaluation")
-    planned_notice("Experiment comparison",
-                   "A valid comparison requires recorded baseline and countermeasure runs. "
-                   "No sample accuracy or overhead values are fabricated here.")
-    st.markdown("#### Metrics to compare")
-    st.write("- Application-classification accuracy before and after each countermeasure.")
-    st.write("- Throughput, latency and packet loss.")
-    st.write("- Bandwidth overhead introduced by padding or smoothing.")
-    st.write("- Experiment configuration, dataset version and run timestamp.")
-    st.button("Generate report", disabled=True, help="Available after the evaluation/report backend is implemented.")
+elif page == "Evaluation & Reports":
+    planned("Before / after experiment comparison","Results require stored baseline and countermeasure runs. The interface will not fabricate accuracy or overhead values.")
+    st.markdown("#### Comparison dimensions")
+    st.columns(4)[0].metric("Classification accuracy","—")
+    st.columns(4)[1].metric("Throughput overhead","—")
+    st.columns(4)[2].metric("Added latency","—")
+    st.columns(4)[3].metric("Packet loss","—")
+    st.markdown("#### Report contents")
+    st.write("Experiment configuration · Dataset version · Model metrics · Countermeasure settings · Performance overhead · Timestamp")
+    st.button("Generate experiment report",disabled=True)
 
-elif selected_page == "Event Logs":
-    st.markdown("### System and security events")
-    alert_rows = first_value(alerts, "alerts", "items", "results")
-    show_json_table(alert_rows if alert_rows is not None else alerts,
-                    "No event records have been returned by the current API.")
-    planned_notice("Detailed VPN event stream",
-                   "Authentication, tunnel lifecycle, invalid-packet, keepalive and reconnection events "
-                   "will appear when the monitoring module supplies them.")
+elif page == "Event Logs":
+    rows=val(alerts,"alerts","items","results",default=[])
+    if rows: st.dataframe(pd.DataFrame(rows),use_container_width=True,hide_index=True)
+    else: st.info("No event records returned by the API.")
+    planned("Full event stream","Authentication, tunnel lifecycle, invalid packet, keepalive and reconnection events will be supplied by the monitoring module.")
 
 st.divider()
-st.caption("Mini-VPN Analyst · Local development interface · Not a production VPN management console")
+foot1,foot2=st.columns([3,1])
+with foot1: st.caption("MINI-VPN · Analyst workspace · Local laboratory use")
+with foot2: st.caption("Frontend skeleton · Phase 1")
