@@ -99,7 +99,13 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
   background:linear-gradient(115deg,#14233f 0%,#1d3d70 58%,#2563eb 100%);
   border:1px solid rgba(255,255,255,.10);
 }}
-.hero h1 {{ color:#fff; font-size:2rem; margin:.35rem 0; }}
+.hero h1, .hero h1 span, .hero [data-testid="stMarkdownContainer"] h1 {{
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+  font-size:2rem; font-weight:800; margin:.45rem 0 .7rem;
+}}
+.hero {{ color:#ffffff !important; }}
+.hero p {{ color:#e6f0ff !important; }}
+.hero .eyebrow {{ color:#dbeafe !important; }}
 .hero p {{ color:#dbeafe; margin:0; }}
 .hero .eyebrow {{ color:#bfdbfe; }}
 .node {{
@@ -116,10 +122,26 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
   background:#22c55e; margin-right:7px; }}
 div.stButton > button {{
   border-radius:11px; font-weight:650; min-height:2.7rem;
-  border:1px solid var(--vpn-border);
+  border:1px solid var(--vpn-border) !important;
+  background:var(--vpn-surface) !important;
+  color:var(--vpn-text) !important;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}}
+div.stButton > button p,
+div.stButton > button span {{
+  color:inherit !important; -webkit-text-fill-color:currentColor !important;
+}}
+div.stButton > button:hover {{
+  border-color:var(--vpn-accent) !important;
+  color:var(--vpn-accent) !important;
+  background:var(--vpn-surface) !important;
 }}
 div.stButton > button[kind="primary"] {{
-  background:#2563eb; border-color:#2563eb; color:#ffffff;
+  background:#2563eb !important; border-color:#2563eb !important;
+  color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+}}
+div.stButton > button[kind="primary"]:hover {{
+  background:#1d4ed8 !important; color:#ffffff !important;
 }}
 div.stButton > button:disabled {{
   color:#94a3b8 !important; background:#e9eef5 !important;
