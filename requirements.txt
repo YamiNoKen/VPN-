@@ -1,0 +1,12 @@
+# Core VPN security and cryptography
+cryptography
+
+# Traffic data and machine learning
+numpy
+pandas
+scikit-learn
+matplotlib
+
+# Development and testing
+pytest
+flake8
