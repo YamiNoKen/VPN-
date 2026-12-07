@@ -25,14 +25,14 @@ if DARK:
     accent = "#70a5ff"
     sidebar_bg = "rgba(18, 30, 49, .72)"
 else:
-    page_bg = "#f3f6fb"
-    surface = "rgba(255, 255, 255, .72)"
+    page_bg = "#f5f7fb"
+    surface = "#ffffff"
     surface_solid = "#ffffff"
-    text = "#17243a"
+    text = "#1e293b"
     muted = "#64748b"
-    border = "rgba(100, 116, 139, .20)"
+    border = "#e2e8f0"
     accent = "#2563eb"
-    sidebar_bg = "rgba(255, 255, 255, .72)"
+    sidebar_bg = "#edf2f8"
 
 st.markdown(f"""
 <style>
@@ -43,25 +43,49 @@ st.markdown(f"""
 }}
 html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 .stApp {{ background:var(--vpn-bg); color:var(--vpn-text); }}
-.block-container {{ max-width:1450px; padding-top:1.7rem; padding-bottom:3rem; }}
+.block-container {{ max-width:1450px; padding:2rem 2rem 3.5rem; }}
+[data-testid="stAppViewContainer"] {{ background:var(--vpn-bg); }}
+[data-testid="stHeader"] {{ background:transparent; }}
 [data-testid="stSidebar"] {{
-  background:var(--vpn-sidebar, {sidebar_bg});
+  background:{sidebar_bg};
   border-right:1px solid var(--vpn-border);
-  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
 }}
-[data-testid="stSidebar"] > div:first-child {{ padding:1.5rem 1rem; }}
-[data-testid="stSidebar"] [data-testid="stRadio"] > div {{ gap:.35rem; }}
+[data-testid="stSidebar"] > div:first-child {{ padding:1.7rem 1.15rem; }}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong {{
+  color:var(--vpn-text) !important;
+}}
+[data-testid="stSidebar"] [data-testid="stRadio"] > div {{ gap:.45rem; }}
 [data-testid="stSidebar"] [data-testid="stRadio"] label {{
-  border:1px solid transparent; border-radius:10px; padding:.55rem .7rem;
-  color:var(--vpn-muted); font-weight:600;
+  border:1px solid transparent; border-radius:11px; padding:.62rem .75rem;
+  color:var(--vpn-muted) !important; font-weight:600;
 }}
+[data-testid="stSidebar"] [data-testid="stRadio"] label p {{ color:inherit !important; }}
 [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {{
-  background:var(--vpn-surface); border-color:var(--vpn-border); color:var(--vpn-text);
+  background:var(--vpn-surface); border-color:var(--vpn-border);
+  color:var(--vpn-text) !important; box-shadow:0 2px 8px rgba(15,23,42,.04);
 }}
+[data-testid="stSidebar"] [data-testid="stRadio"] input {{ accent-color:var(--vpn-accent); }}
 [data-testid="stMetric"] {{
   background:var(--vpn-surface); border:1px solid var(--vpn-border);
-  padding:16px 18px; border-radius:14px;
+  padding:18px 20px; border-radius:15px;
+  box-shadow:0 3px 12px rgba(15,23,42,.035);
 }}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p {{
+  color:var(--vpn-muted) !important; font-weight:600 !important;
+}}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] > div {{
+  color:var(--vpn-text) !important; font-weight:750 !important;
+}}
+.stApp, .stApp p, .stApp label, .stApp [data-testid="stMarkdownContainer"] {{
+  color:var(--vpn-text);
+}}
+.stApp [data-testid="stCaptionContainer"], .stApp [data-testid="stCaptionContainer"] p {{
+  color:var(--vpn-muted) !important;
+}}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {{ color:var(--vpn-text) !important; }}
+
 .panel {{
   background:var(--vpn-surface); border:1px solid var(--vpn-border);
   border-radius:16px; padding:18px 20px; min-height:125px;
@@ -90,8 +114,23 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 }}
 .status-dot {{ display:inline-block; width:8px; height:8px; border-radius:50%;
   background:#22c55e; margin-right:7px; }}
-div.stButton > button {{ border-radius:10px; font-weight:650; min-height:2.6rem; }}
+div.stButton > button {{
+  border-radius:11px; font-weight:650; min-height:2.7rem;
+  border:1px solid var(--vpn-border);
+}}
+div.stButton > button[kind="primary"] {{
+  background:#2563eb; border-color:#2563eb; color:#ffffff;
+}}
+div.stButton > button:disabled {{
+  color:#94a3b8 !important; background:#e9eef5 !important;
+  border-color:#dbe3ed !important; opacity:1 !important;
+}}
 hr {{ border-color:var(--vpn-border); }}
+.stTextInput input, .stNumberInput input {{
+  background:var(--vpn-surface); color:var(--vpn-text);
+  border-color:var(--vpn-border);
+}}
+
 </style>
 """, unsafe_allow_html=True)
 
