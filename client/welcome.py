@@ -14,15 +14,15 @@ if dark:
     muted = "#a8b6ca"
     panel = "rgba(22, 36, 58, .68)"
     border = "rgba(148, 163, 184, .20)"
-    button_bg = "#ffffff"
-    button_text = "#14233f"
+    button_bg = "#2563eb"
+    button_text = "#ffffff"
 else:
     bg = "#f3f6fb"
     text = "#17243a"
     muted = "#64748b"
     panel = "rgba(255, 255, 255, .72)"
     border = "rgba(100, 116, 139, .22)"
-    button_bg = "#172f56"
+    button_bg = "#2563eb"
     button_text = "#ffffff"
 
 st.markdown(
@@ -61,7 +61,7 @@ st.markdown(
       margin-top:22px; padding:24px; border-radius:18px;
       background:var(--home-panel); border:1px solid var(--home-border);
       backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-      min-height:170px;
+      min-height:190px;
     }}
     .glass-card h3 {{ color:var(--home-text); margin:8px 0; }}
     .glass-card p {{ color:var(--home-muted); line-height:1.6; }}
@@ -71,11 +71,27 @@ st.markdown(
     div.stButton > button, div[data-testid="stPageLink"] a {{
       border-radius:11px; font-weight:700; min-height:2.8rem;
     }}
-    div[data-testid="stPageLink"] a {{
-      background:{button_bg}; color:{button_text}; border:0;
-      padding:.75rem 1rem; text-decoration:none;
+    div[data-testid="stPageLink"] {{
+      margin: 14px 0 0 8px;
+      padding: 6px 8px 10px;
     }}
-    div[data-testid="stPageLink"] a:hover {{ opacity:.9; border:0; }}
+    div[data-testid="stPageLink"] a {{
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 52px; border-radius: 12px;
+      background: {button_bg} !important; color: {button_text} !important;
+      border: 1px solid rgba(255,255,255,.12) !important;
+      padding: 14px 24px !important; text-decoration: none;
+      font-weight: 750; box-shadow: 0 8px 20px rgba(37,99,235,.22);
+    }}
+    div[data-testid="stPageLink"] a span,
+    div[data-testid="stPageLink"] a p,
+    div[data-testid="stPageLink"] a svg {{
+      color: {button_text} !important; fill: {button_text} !important;
+    }}
+    div[data-testid="stPageLink"] a:hover {{
+      background: #1d4ed8 !important; color: #ffffff !important;
+      transform: translateY(-1px);
+    }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -123,8 +139,8 @@ with card:
     )
     st.page_link(
         "app.py",
-        label="Open client/server dashboard  →",
-        help="Opens the existing dashboard in this Streamlit app.",
+        label="Open dashboard  →",
+        help="Go to the client/server dashboard.",
     )
 with details:
     st.markdown(
