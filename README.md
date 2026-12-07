@@ -1,17 +1,16 @@
-# Mini-VPN — Client / Server Dashboard
+# Mini-VPN Lab
 
-A frontend-only Streamlit prototype for the first Mini-VPN milestone: presenting the communication relationship between a VPN client and a VPN server.
+A frontend-only Streamlit prototype for the Mini-VPN client/server project. The welcome page is the entry point and links to the client/server dashboard.
 
 ## Current scope
 
-- Client and server status panels.
-- Conceptual client → encrypted UDP tunnel → server path.
-- Simulated session controls and communication counters.
-- Text-only navigation with a glass-effect sidebar.
-- Light and dark appearance toggle.
-- Client, Server, Communication, and Settings views.
+- Simple Mini-VPN welcome page with a blue gradient hero.
+- Light and dark theme toggle on the welcome page.
+- Translucent glass-style panels and responsive layout.
+- Direct navigation from the welcome page to the existing client/server dashboard.
+- Dashboard views for Overview, Client, Server, Communication, and Settings.
 
-**Important:** This branch contains frontend UI only. All addresses, statuses, counters, and session actions are illustrative. It does not create a TUN interface, open sockets, authenticate peers, encrypt packets, or establish a real VPN connection. No backend API is called.
+**Important:** The current application is a frontend prototype. Dashboard addresses, statuses, counters, and session actions are illustrative. It does not create a TUN interface, open sockets, authenticate peers, encrypt packets, or establish a real VPN connection. No backend API is called.
 
 ## Requirements
 
@@ -39,16 +38,22 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Run the frontend
+## Run the application
 
 From the repository root:
+
+```bash
+streamlit run client/home.py
+```
+
+The welcome page opens first. Select **Open client/server dashboard** to navigate to `client/app.py`.
+
+To launch the dashboard directly instead:
 
 ```bash
 streamlit run client/app.py
 ```
 
-Streamlit opens the dashboard in your browser. Use **Connect (demo)** on the Overview page to switch the displayed demo state. This does not start a network connection.
-
 ## Next milestone
 
-Once the UI is reviewed, implement and test the basic client/server communication separately, then connect real status data to the dashboard. Keep the frontend clearly separated from networking and cryptographic code.
+Implement and test basic client/server communication separately, then connect real status data to the dashboard. Keep the frontend clearly separated from networking and cryptographic code.
