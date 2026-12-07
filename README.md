@@ -4,7 +4,8 @@ A beginner-friendly Python project for exploring VPN network monitoring and secu
 
 ## Phase 1 architecture
 
-- **Frontend:** Streamlit Analyst dashboard in `client/`
+- **Welcome page:** Streamlit landing page in `client/home.py`
+- **Analyst workspace:** Streamlit dashboard in `client/app.py`
 - **Backend:** Flask REST API in `server/`
 - **Communication:** local HTTP requests with JSON responses
 - **Initial dashboard data:** simulated VPN status, traffic statistics, and security alerts
@@ -39,29 +40,37 @@ Install dependencies:
 python -m pip install -r requirements.txt
 ```
 
-## Run the Analyst frontend
+## Run the application
 
-From the repository root:
+From the repository root, launch the main welcome page:
+
+```bash
+streamlit run client/home.py
+```
+
+The welcome page provides the entry point for the two project roles. The Analyst console is available from its Analyst card, or can be launched directly:
 
 ```bash
 streamlit run client/app.py
 ```
 
-The dashboard calls the local Flask API at `http://127.0.0.1:5000` by default. You can override this address with the `VPN_API_URL` environment variable.
+The Analyst dashboard calls the local Flask API at `http://127.0.0.1:5000` by default. You can override this address with the `VPN_API_URL` environment variable.
 
 Windows PowerShell example:
 
 ```powershell
 $env:VPN_API_URL = "http://127.0.0.1:5000"
-streamlit run client/app.py
+streamlit run client/home.py
 ```
 
-The frontend skeleton is ready, but the Flask application files have not yet been added. Until the API is running, the dashboard displays a clear connection warning rather than inventing data. The current frontend only consumes the four Phase 1 read endpoints:
+The Flask application files have not yet been added. Until the API is running, the Analyst dashboard displays a clear connection warning rather than inventing live data. The current dashboard only consumes these Phase 1 read endpoints:
 
 - `GET /api/health`
 - `GET /api/status`
 - `GET /api/traffic`
 - `GET /api/alerts`
+
+The User workspace is presented as coming soon; its VPN client workflow has not yet been implemented.
 
 ## Development principles
 
