@@ -1,5 +1,7 @@
 """Tests for the MiniVPN connection manager."""
 
+import time
+
 import pytest
 
 from crypto.session import Session
@@ -85,8 +87,6 @@ def test_manager_reports_inactive_connection_health():
 
     try:
         manager.start()
-
-        import time
 
         deadline = time.monotonic() + 1.0
         while manager.status != PacketLoopStatus.INACTIVE:
