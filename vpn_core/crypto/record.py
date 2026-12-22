@@ -69,11 +69,11 @@ def open_record(
         raise RecordError("Record authentication failed.") from error
 
     try:
-        replay_window.accept(sequence_number)
+        accepted = replay_window.accept(sequence_number)
     except ReplayError as error:
         raise RecordError("Record sequence number is invalid.") from error
 
-    if not replay_window.accept(sequence_number):
+    if not accepted:
         raise RecordError("Record has already been received or is too old.")
 
     return sequence_number, plaintext
