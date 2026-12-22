@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import (
 from crypto.key_exchange import (
     KeyExchangeError,
     derive_session_key,
+    derive_session_keys,
     generate_ephemeral_key_pair,
 )
 
@@ -96,3 +97,69 @@ def test_rejects_invalid_x25519_peer_key():
         derive_session_key(
             private_key, b"\x00" * 32, CLIENT_NONCE, SERVER_NONCE
         )
+
+
+
+def test_both_sides_derive_matching_directional_keys():
+    client_private, client_public = generate_ephemeral_key_pair()
+    server_private, server_public = generate_ephemeral_key_pair()
+
+    client_keys = derive_session_keys(
+        client_private, server_public, CLIENT_NONCE, SERVER_NONCE
+    )
+    server_keys = derive_session_keys(
+        server_private, client_public, CLIENT_NONCE, SERVER_NONCE
+    )
+
+    assert client_keys == server_keys
+
+
+def test_directional_keys_are_different():
+    client_private, _ = generate_ephemeral_key_pair()
+    _, server_public = generate_ephemeral_key_pair()
+
+    client_to_server, server_to_client = derive_session_keys(
+        client_private, server_public, CLIENT_NONCE, SERVER_NONCE
+    )
+
+    assert len(client_to_server) == 32
+    assert len(server_to_client) == 32
+    assert client_to_server != server_to_client
+
+
+def test_directional_keys_change_when_nonce_changes():
+    client_private, _ = generate_ephemeral_key_pair()
+    _, server_public = generate_ephemeral_key_pair()
+
+    first_keys = derive_session_keys(
+        client_private, server_public, CLIENT_NONCE, SERVER_NONCE
+    )
+    second_keys = derive_session_keys(
+        client_private, server_public, CLIENT_NONCE, b"server-nonce-002"
+    )
+
+    assert first_keys != second_keys
+
+
+def test_directional_keys_work_with_session_in_opposite_directions():
+    from crypto.session import Session
+
+    client_private, client_public = generate_ephemeral_key_pair()
+    server_private, server_public = generate_ephemeral_key_pair()
+
+    client_to_server, server_to_client = derive_session_keys(
+        client_private, server_public, CLIENT_NONCE, SERVER_NONCE
+    )
+    server_keys = derive_session_keys(
+        server_private, client_public, CLIENT_NONCE, SERVER_NONCE
+    )
+
+    client = Session(client_to_server, server_to_client)
+    server = Session(server_keys[1], server_keys[0])
+
+    assert server.decrypt(client.encrypt(b"client message")) == (
+        b"client message"
+    )
+    assert client.decrypt(server.encrypt(b"server message")) == (
+        b"server message"
+    )
