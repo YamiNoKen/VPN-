@@ -201,6 +201,8 @@ class PacketLoop:
             while not self._stop_event.is_set():
                 if not self._check_session():
                     return
+                if not self._check_activity_timeout():
+                    return
 
                 try:
                     packet = self._tun.read_packet(
@@ -232,6 +234,8 @@ class PacketLoop:
         try:
             while not self._stop_event.is_set():
                 if not self._check_session():
+                    return
+                if not self._check_activity_timeout():
                     return
 
                 try:
