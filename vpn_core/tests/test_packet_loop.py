@@ -272,7 +272,6 @@ def test_packet_loop_counts_packets_from_unexpected_peer():
         client_tun.close()
 
 
-
 def test_packet_loop_status_changes_when_started_and_stopped():
     client_transport = UDPTransport(timeout=0.05)
     server_transport = UDPTransport(timeout=0.05)
