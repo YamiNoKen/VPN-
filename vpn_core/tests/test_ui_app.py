@@ -1,0 +1,84 @@
+"""Tests for the Flask dashboard status API."""
+
+from dataclasses import dataclass
+
+import pytest
+
+from ui.common.app import create_status_app
+
+
+@dataclass(frozen=True)
+class FakeStats:
+    packets_sent: int
+    packets_received: int
+    bytes_sent: int
+    bytes_received: int
+    packets_rejected: int
+    uptime_seconds: float
+    is_running: bool
+
+
+@dataclass(frozen=True)
+class FakeHealth:
+    status: str
+    is_healthy: bool
+    last_activity: float | None
+    error_message: str | None
+
+
+class FakeEndpoint:
+    status = "CONNECTED"
+    stats = FakeStats(4, 3, 240, 180, 0, 8.0, True)
+    health = FakeHealth("RUNNING", True, 123.0, None)
+    error = None
+
+
+def test_client_status_api_returns_endpoint_data():
+    app = create_status_app(FakeEndpoint(), "client")
+    client = app.test_client()
+
+    response = client.get("/api/status")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["role"] == "client"
+    assert payload["status"] == "CONNECTED"
+    assert payload["stats"]["packets_sent"] == 4
+    assert payload["health"]["is_healthy"] is True
+
+
+def test_server_health_api_returns_api_health():
+    app = create_status_app(FakeEndpoint(), "server")
+    response = app.test_client().get("/api/health")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"api": "ok", "role": "server"}
+
+
+def test_traffic_api_returns_packet_counters():
+    app = create_status_app(FakeEndpoint(), "client")
+    response = app.test_client().get("/api/traffic")
+
+    assert response.status_code == 200
+    assert response.get_json()["bytes_received"] == 180
+
+
+def test_status_api_reports_missing_stats():
+    endpoint = FakeEndpoint()
+    endpoint.stats = None
+    app = create_status_app(endpoint, "server")
+
+    response = app.test_client().get("/api/traffic")
+
+    assert response.status_code == 200
+    assert response.get_json() == {}
+
+
+def test_status_app_rejects_invalid_role():
+    with pytest.raises(ValueError, match="Role"):
+        create_status_app(FakeEndpoint(), "gateway")
+
+
+def test_status_app_requires_controller_interface():
+    with pytest.raises(TypeError, match="status"):
+        create_status_app(object(), "client")
