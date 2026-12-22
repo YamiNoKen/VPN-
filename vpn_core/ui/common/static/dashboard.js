@@ -65,6 +65,51 @@
   }
 
   let previousTraffic = null;
+  const trafficHistory = [];
+  const historyLimit = 20;
+
+  function updateTrafficChart(uploadRate, downloadRate) {
+    trafficHistory.push({
+      upload: Math.max(0, uploadRate),
+      download: Math.max(0, downloadRate)
+    });
+    if (trafficHistory.length > historyLimit) {
+      trafficHistory.shift();
+    }
+
+    const chartWidth = 652;
+    const chartHeight = 165;
+    const chartLeft = 48;
+    const chartTop = 20;
+    const maximum = Math.max(
+      1024,
+      ...trafficHistory.map((sample) => Math.max(sample.upload, sample.download))
+    );
+    const middle = maximum / 2;
+
+    setText("chart-max-label", formatRate(maximum));
+    setText("chart-mid-label", formatRate(middle));
+
+    function makePoints(key) {
+      return trafficHistory.map((sample, index) => {
+        const x = chartLeft + (
+          trafficHistory.length === 1
+            ? chartWidth
+            : (index / (historyLimit - 1)) * chartWidth
+        );
+        const y = chartTop + chartHeight -
+          (sample[key] / maximum) * chartHeight;
+        return x.toFixed(1) + "," + y.toFixed(1);
+      }).join(" ");
+    }
+
+    document.getElementById("upload-line").setAttribute(
+      "points", makePoints("upload")
+    );
+    document.getElementById("download-line").setAttribute(
+      "points", makePoints("download")
+    );
+  }
 
   function formatBytes(value) {
     if (value === null || value === undefined) return "—";
@@ -119,9 +164,11 @@
         );
         setText("upload-rate", formatRate(upload));
         setText("download-rate", formatRate(download));
+        updateTrafficChart(upload, download);
       } else {
         setText("upload-rate", "0 B/s");
         setText("download-rate", "0 B/s");
+        updateTrafficChart(0, 0);
       }
       previousTraffic = {
         time: now,
