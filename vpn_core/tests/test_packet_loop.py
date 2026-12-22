@@ -1,6 +1,7 @@
 """Tests for the continuous isolated packet-processing loop."""
 
 import threading
+import time
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
@@ -162,7 +163,6 @@ def test_packet_loop_rejects_starting_twice():
         client_transport.close()
         server_transport.close()
         client_tun.close()
-
 
 
 def test_packet_loop_tracks_packet_and_byte_statistics():
