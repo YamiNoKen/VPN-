@@ -88,6 +88,43 @@
           <article class="metric-card glass-card"><div class="metric-top"><span>Download rate</span><span class="metric-icon">⇩</span></div><strong id="download-rate">—</strong><small>Incoming payload per second</small></article>
         </section>
 
+        <section class="chart-card glass-card" id="traffic-history">
+          <div class="section-heading chart-heading">
+            <div>
+              <div class="card-kicker">BANDWIDTH HISTORY</div>
+              <h2>Traffic over time</h2>
+            </div>
+            <span class="chart-window">Last 60 seconds</span>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-upload"></i> Upload</span>
+            <span><i class="legend-download"></i> Download</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="traffic-chart" viewBox="0 0 720 220"
+                 role="img" aria-labelledby="traffic-chart-title traffic-chart-description">
+              <title id="traffic-chart-title">Live upload and download traffic history</title>
+              <desc id="traffic-chart-description">A rolling chart of upload and download rates, updated every three seconds.</desc>
+              <g class="chart-grid">
+                <line x1="48" y1="20" x2="700" y2="20"></line>
+                <line x1="48" y1="75" x2="700" y2="75"></line>
+                <line x1="48" y1="130" x2="700" y2="130"></line>
+                <line x1="48" y1="185" x2="700" y2="185"></line>
+              </g>
+              <g class="chart-axis-labels">
+                <text id="chart-max-label" x="40" y="24" text-anchor="end">—</text>
+                <text id="chart-mid-label" x="40" y="79" text-anchor="end">—</text>
+                <text x="40" y="189" text-anchor="end">0</text>
+                <text x="48" y="210">60s ago</text>
+                <text x="700" y="210" text-anchor="end">Now</text>
+              </g>
+              <polyline id="upload-line" class="chart-line upload-line" points=""></polyline>
+              <polyline id="download-line" class="chart-line download-line" points=""></polyline>
+            </svg>
+          </div>
+          <p class="chart-footnote">Rates are calculated from successive dashboard readings. History is kept in this browser tab.</p>
+        </section>
+
         <section class="bottom-grid">
           <article class="glass-card detail-card" id="health">
             <div class="section-heading compact"><div><div class="card-kicker">CONNECTION DETAILS</div><h2>Health monitor</h2></div><span class="live-tag">LIVE</span></div>
