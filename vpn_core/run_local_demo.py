@@ -144,7 +144,10 @@ def main() -> None:
         )
         traffic_thread.start()
 
-        print("Continuous synthetic traffic is running (5 packets/second/direction).")
+        print(
+            "Continuous synthetic traffic is running "
+            "(5 packets/second/direction)."
+        )
         print("Refresh rates update automatically every 3 seconds.")
         print("Press Ctrl+C to stop the demo.")
 
