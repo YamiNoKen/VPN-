@@ -30,14 +30,18 @@ def test_client_hello_roundtrip():
 
 
 def test_client_hello_rejects_truncated_message():
-    message = serialize_client_hello("client1", b"a" * 32, b"b" * 16, b"c" * 64)
+    message = serialize_client_hello(
+        "client1", b"a" * 32, b"b" * 16, b"c" * 64
+    )
 
     with pytest.raises(MessageFormatError):
         parse_client_hello(message[:-1])
 
 
 def test_client_hello_rejects_extra_bytes():
-    message = serialize_client_hello("client1", b"a" * 32, b"b" * 16, b"c" * 64)
+    message = serialize_client_hello(
+        "client1", b"a" * 32, b"b" * 16, b"c" * 64
+    )
 
     with pytest.raises(MessageFormatError):
         parse_client_hello(message + b"x")
@@ -45,7 +49,9 @@ def test_client_hello_rejects_extra_bytes():
 
 def test_client_hello_rejects_unknown_version():
     message = bytearray(
-        serialize_client_hello("client1", b"a" * 32, b"b" * 16, b"c" * 64)
+        serialize_client_hello(
+            "client1", b"a" * 32, b"b" * 16, b"c" * 64
+        )
     )
     message[4] = ord("X")
 
@@ -55,7 +61,9 @@ def test_client_hello_rejects_unknown_version():
 
 def test_client_hello_rejects_wrong_field_size():
     with pytest.raises(MessageFormatError):
-        serialize_client_hello("client1", b"a" * 31, b"b" * 16, b"c" * 64)
+        serialize_client_hello(
+            "client1", b"a" * 31, b"b" * 16, b"c" * 64
+        )
 
 
 def test_server_hello_roundtrip():
@@ -72,7 +80,9 @@ def test_server_hello_roundtrip():
 
 
 def test_server_hello_rejects_invalid_length():
-    message = serialize_server_hello(b"a" * 32, b"b" * 16, b"c" * 64)
+    message = serialize_server_hello(
+        b"a" * 32, b"b" * 16, b"c" * 64
+    )
 
     with pytest.raises(MessageFormatError):
         parse_server_hello(message[:-1])
@@ -80,7 +90,9 @@ def test_server_hello_rejects_invalid_length():
 
 def test_server_hello_rejects_wrong_message_type():
     message = bytearray(
-        serialize_server_hello(b"a" * 32, b"b" * 16, b"c" * 64)
+        serialize_server_hello(
+            b"a" * 32, b"b" * 16, b"c" * 64
+        )
     )
     message[:4] = b"NOPE"
 
