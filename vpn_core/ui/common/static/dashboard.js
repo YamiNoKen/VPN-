@@ -29,12 +29,36 @@
     applyTheme(theme);
   });
 
-  navLinks.forEach((link) => {
-    link.addEventListener("click", () => {
-      navLinks.forEach((item) => item.classList.remove("active"));
+  const navTargets = Array.from(navLinks)
+    .map((link) => ({
+      link,
+      section: document.querySelector(link.getAttribute("href"))
+    }))
+    .filter((item) => item.section);
+
+  navTargets.forEach(({ link, section }) => {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      navTargets.forEach((item) => item.link.classList.remove("active"));
       link.classList.add("active");
+      history.replaceState(null, "", link.getAttribute("href"));
     });
   });
+
+  if ("IntersectionObserver" in window) {
+    const sectionObserver = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      navTargets.forEach(({ link, section }) => {
+        link.classList.toggle("active", section === visible.target);
+      });
+    }, { rootMargin: "-20% 0px -60% 0px", threshold: [0, 0.15, 0.4] });
+
+    navTargets.forEach(({ section }) => sectionObserver.observe(section));
+  }
 
   function setText(id, value) {
     document.getElementById(id).textContent = value;
