@@ -143,6 +143,22 @@ button, a { font: inherit; }
 .metric-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--accent); background: var(--glow); }
 .metric-card > strong { display: block; margin-top: 17px; font-size: 27px; }
 .metric-card > small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+.chart-card { margin-top: 14px; padding: 20px 23px 16px; }
+.chart-heading { margin: 0 0 8px; }
+.chart-window { color: var(--muted); font-size: 10px; font-weight: 650; }
+.chart-legend { display: flex; gap: 18px; margin: 12px 0 2px 48px; color: var(--muted); font-size: 10px; }
+.chart-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.chart-legend i { width: 15px; height: 3px; border-radius: 4px; }
+.legend-upload { background: #7c9cff; }
+.legend-download { background: #43d6a0; }
+.chart-wrap { width: 100%; overflow: hidden; }
+#traffic-chart { display: block; width: 100%; height: auto; min-height: 160px; overflow: visible; }
+.chart-grid line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 5; }
+.chart-axis-labels { fill: var(--muted); font-size: 10px; }
+.chart-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.upload-line { stroke: #7c9cff; }
+.download-line { stroke: #43d6a0; }
+.chart-footnote { margin: 5px 0 0 48px; color: var(--muted); font-size: 10px; }
 .bottom-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 13px; margin-top: 13px; scroll-margin-top: 105px; }
 .detail-card, .activity-card { padding: 21px 23px; animation-delay: .15s; }
 .compact { margin: 0 0 14px; }
