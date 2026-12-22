@@ -11,11 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 
 from crypto.session import Session
 from network.connection import connect_client
-from network.connection_manager import (
-    ConnectionHealth,
-    ConnectionManager,
-    ConnectionManagerError,
-)
+from network.connection_manager import ConnectionHealth, ConnectionManager
 from network.packet_loop import (
     PacketLoop,
     PacketLoopStats,
@@ -174,7 +170,7 @@ class VPNClient:
             if self._manager is not None:
                 try:
                     self._manager.stop()
-                except ConnectionManagerError as error:
+                except Exception as error:
                     self._error = error
                     self._status = VPNClientStatus.ERROR
                     raise VPNClientError(
