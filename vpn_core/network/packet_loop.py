@@ -65,8 +65,8 @@ class PacketLoop:
         self._error: Exception | None = None
         self._running = False
         self._status = PacketLoopStatus.STOPPED
-        self._active_workers = 0
         self._stats_lock = threading.Lock()
+        self._active_workers = 0
         self._packets_sent = 0
         self._packets_received = 0
         self._bytes_sent = 0
@@ -108,23 +108,27 @@ class PacketLoop:
     @property
     def error(self) -> Exception | None:
         """Return the first error raised by a forwarding thread."""
-        return self._error
+        with self._stats_lock:
+            return self._error
 
     def start(self) -> None:
         """Start one worker for outgoing and one for incoming packets."""
-        if self._running:
-            raise PacketLoopError("Packet loop is already running.")
-
-        if not self._session.is_active:
-            raise PacketLoopError("Session must be active before starting.")
-
-        self._stop_event.clear()
-        self._error = None
         with self._stats_lock:
+            if self._running:
+                raise PacketLoopError("Packet loop is already running.")
+
+            if not self._session.is_active:
+                raise PacketLoopError(
+                    "Session must be active before starting."
+                )
+
+            self._stop_event.clear()
+            self._error = None
             self._started_at = time.monotonic()
             self._active_workers = 2
             self._running = True
             self._status = PacketLoopStatus.RUNNING
+
         self._threads = [
             threading.Thread(
                 target=self._send_loop,
@@ -138,8 +142,16 @@ class PacketLoop:
             ),
         ]
 
-        for thread in self._threads:
-            thread.start()
+        try:
+            for thread in self._threads:
+                thread.start()
+        except RuntimeError as error:
+            self._set_error(error)
+            self._stop_event.set()
+            for thread in self._threads:
+                if thread.ident is not None:
+                    thread.join()
+            raise PacketLoopError("Could not start packet workers.") from error
 
     def stop(self, join_timeout: float = 2.0) -> None:
         """Ask both workers to stop and wait for their completion."""
@@ -154,7 +166,8 @@ class PacketLoop:
         self._stop_event.set()
 
         for thread in self._threads:
-            thread.join(join_timeout)
+            if thread.ident is not None:
+                thread.join(join_timeout)
 
         if any(thread.is_alive() for thread in self._threads):
             raise PacketLoopError("Packet workers did not stop in time.")
@@ -167,57 +180,69 @@ class PacketLoop:
 
     def _send_loop(self) -> None:
         """Read synthetic packets and send encrypted records."""
-        while not self._stop_event.is_set():
-            try:
-                packet = self._tun.read_packet(
-                    timeout=self._poll_interval
-                )
-            except TunTimeout:
-                continue
-            except TunError as error:
-                self._set_error(error)
-                return
+        try:
+            while not self._stop_event.is_set():
+                if not self._check_session():
+                    return
 
-            try:
-                record = self._session.encrypt(packet)
-                self._transport.send(record, self._peer_address)
-                with self._stats_lock:
-                    self._packets_sent += 1
-                    self._bytes_sent += len(packet)
-            except (SessionError, TransportError) as error:
-                self._set_error(error)
-                return
+                try:
+                    packet = self._tun.read_packet(
+                        timeout=self._poll_interval
+                    )
+                except TunTimeout:
+                    continue
+                except TunError as error:
+                    self._set_error(error)
+                    return
+
+                try:
+                    record = self._session.encrypt(packet)
+                    self._transport.send(record, self._peer_address)
+                    with self._stats_lock:
+                        self._packets_sent += 1
+                        self._bytes_sent += len(packet)
+                except (SessionError, TransportError) as error:
+                    self._set_error(error)
+                    return
+        finally:
+            self._worker_finished()
 
     def _receive_loop(self) -> None:
         """Receive records from the expected peer and write packets."""
-        while not self._stop_event.is_set():
-            try:
-                record, sender = self._transport.receive()
-            except TransportTimeout:
-                continue
-            except TransportError as error:
-                self._set_error(error)
-                return
+        try:
+            while not self._stop_event.is_set():
+                if not self._check_session():
+                    return
 
-            if sender != self._peer_address:
-                with self._stats_lock:
-                    self._packets_rejected += 1
-                continue
+                try:
+                    record, sender = self._transport.receive()
+                except TransportTimeout:
+                    continue
+                except TransportError as error:
+                    self._set_error(error)
+                    return
 
-            try:
-                packet = self._session.decrypt(record)
-                self._tun.write_packet(packet)
-                with self._stats_lock:
-                    self._packets_received += 1
-                    self._bytes_received += len(packet)
-            except SessionError as error:
-                with self._stats_lock:
-                    self._packets_rejected += 1
-                self._set_error(error)
-                return
-            except TunError as error:
-                self._set_error(error)
-                return
+                if sender != self._peer_address:
+                    with self._stats_lock:
+                        self._packets_rejected += 1
+                    continue
+
+                try:
+                    packet = self._session.decrypt(record)
+                    self._tun.write_packet(packet)
+                    with self._stats_lock:
+                        self._packets_received += 1
+                        self._bytes_received += len(packet)
+                except SessionError as error:
+                    with self._stats_lock:
+                        self._packets_rejected += 1
+                    self._set_error(error)
+                    return
+                except TunError as error:
+                    self._set_error(error)
+                    return
+        finally:
+            self._worker_finished()
 
     def _check_session(self) -> bool:
         """Stop the loop if its session has been closed externally."""
