@@ -110,7 +110,6 @@ def test_client_rejects_duplicate_connection():
 
     try:
         server_identity, result, thread = _start_server(
-            client_transport,
             server_transport,
             client_identity,
         )
