@@ -27,6 +27,7 @@ def test_client_and_server_handshake_then_exchange_encrypted_data():
     client_transport = UDPTransport(timeout=1.0)
     server_transport = UDPTransport(timeout=1.0)
     server_result = {}
+    client_address = client_transport.local_address
 
     def run_server():
         try:
@@ -80,7 +81,7 @@ def test_client_and_server_handshake_then_exchange_encrypted_data():
 
     assert not server_thread.is_alive()
     assert "error" not in server_result
-    assert server_result["peer"] == client_transport.local_address
+    assert server_result["peer"] == client_address
     assert server_result["message"] == b"hello server"
     assert response == b"hello client"
 
