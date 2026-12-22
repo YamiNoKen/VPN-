@@ -8,7 +8,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 from network.connection import accept_client, connect_client
-from network.packet_loop import PacketLoop, PacketLoopError
+from network.packet_loop import (
+    PacketLoop,
+    PacketLoopError,
+    PacketLoopStatus,
+)
 from network.transport import UDPTransport
 from network.tun import MemoryTUN
 
@@ -265,6 +269,113 @@ def test_packet_loop_counts_packets_from_unexpected_peer():
         client_transport.close()
         server_transport.close()
         rogue_transport.close()
+        client_tun.close()
+
+
+
+def test_packet_loop_status_changes_when_started_and_stopped():
+    client_transport = UDPTransport(timeout=0.05)
+    server_transport = UDPTransport(timeout=0.05)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+        )
+
+        assert loop.status == PacketLoopStatus.STOPPED
+        loop.start()
+        assert loop.status == PacketLoopStatus.RUNNING
+        assert loop.is_running
+
+        loop.stop()
+        assert loop.status == PacketLoopStatus.STOPPED
+        assert not loop.is_running
+        assert loop.error is None
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+
+
+def test_packet_loop_stops_when_session_becomes_inactive():
+    client_transport = UDPTransport(timeout=0.05)
+    server_transport = UDPTransport(timeout=0.05)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+        )
+        loop.start()
+        client_session.close()
+
+        deadline = time.monotonic() + 1.0
+        while loop.status != PacketLoopStatus.ERROR:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Inactive session was not detected.")
+            time.sleep(0.01)
+
+        while loop.is_running:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Packet workers did not stop.")
+            time.sleep(0.01)
+
+        assert isinstance(loop.error, Exception)
+        assert loop.status == PacketLoopStatus.ERROR
+        assert loop.stats.uptime_seconds > 0
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+
+
+def test_packet_loop_enters_error_state_after_transport_failure():
+    client_transport = UDPTransport(timeout=0.05)
+    server_transport = UDPTransport(timeout=0.05)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+        )
+        loop.start()
+        client_tun.close()
+
+        deadline = time.monotonic() + 1.0
+        while loop.status != PacketLoopStatus.ERROR:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Worker failure was not detected.")
+            time.sleep(0.01)
+
+        while loop.is_running:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Packet workers did not stop.")
+            time.sleep(0.01)
+
+        assert loop.error is not None
+        assert loop.status == PacketLoopStatus.ERROR
+    finally:
+        client_transport.close()
+        server_transport.close()
         client_tun.close()
 
 
