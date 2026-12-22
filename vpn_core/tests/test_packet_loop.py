@@ -1,7 +1,6 @@
 """Tests for the continuous isolated packet-processing loop."""
 
 import threading
-import time
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
