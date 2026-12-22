@@ -55,7 +55,9 @@ def test_client_hello_rejects_unknown_version():
     )
     message[4] = ord("X")
 
-    with pytest.raises(MessageFormatError, match="unsupported protocol version"):
+    with pytest.raises(
+        MessageFormatError, match="unsupported protocol version"
+    ):
         parse_client_hello(bytes(message))
 
 
