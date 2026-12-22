@@ -124,6 +124,8 @@ def test_client_rejects_duplicate_connection():
         )
         client.connect()
         thread.join(timeout=2.0)
+        assert not thread.is_alive()
+        assert "error" not in result
 
         with pytest.raises(VPNClientError, match="already connected"):
             client.connect()
