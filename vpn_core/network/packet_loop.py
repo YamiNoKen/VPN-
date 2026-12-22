@@ -34,6 +34,7 @@ class PacketLoopStatus:
     STOPPED = "STOPPED"
     RUNNING = "RUNNING"
     ERROR = "ERROR"
+    INACTIVE = "INACTIVE"
 
 
 class PacketLoopError(Exception):
@@ -50,16 +51,19 @@ class PacketLoop:
         session: Session,
         peer_address: tuple[str, int],
         poll_interval: float = 0.05,
+        idle_timeout: float | None = 30.0,
     ) -> None:
         """Store the isolated transport, adapter, session, and peer."""
         self._validate_components(
-            transport, tun, session, peer_address, poll_interval
+            transport, tun, session, peer_address, poll_interval,
+            idle_timeout,
         )
         self._transport = transport
         self._tun = tun
         self._session = session
         self._peer_address = peer_address
         self._poll_interval = poll_interval
+        self._idle_timeout = idle_timeout
         self._stop_event = threading.Event()
         self._threads: list[threading.Thread] = []
         self._error: Exception | None = None
@@ -74,6 +78,8 @@ class PacketLoop:
         self._packets_rejected = 0
         self._uptime_seconds = 0.0
         self._started_at: float | None = None
+        self._last_activity: float | None = None
+        self._last_activity_monotonic: float | None = None
 
     @property
     def is_running(self) -> bool:
@@ -106,6 +112,12 @@ class PacketLoop:
             )
 
     @property
+    def last_activity(self) -> float | None:
+        """Return the Unix timestamp of the last successful packet activity."""
+        with self._stats_lock:
+            return self._last_activity
+
+    @property
     def error(self) -> Exception | None:
         """Return the first error raised by a forwarding thread."""
         with self._stats_lock:
@@ -125,6 +137,8 @@ class PacketLoop:
             self._stop_event.clear()
             self._error = None
             self._started_at = time.monotonic()
+            self._last_activity = None
+            self._last_activity_monotonic = self._started_at
             self._active_workers = 2
             self._running = True
             self._status = PacketLoopStatus.RUNNING
@@ -175,7 +189,10 @@ class PacketLoop:
         with self._stats_lock:
             self._finish_uptime()
             self._running = False
-            if self._status != PacketLoopStatus.ERROR:
+            if self._status not in (
+                PacketLoopStatus.ERROR,
+                PacketLoopStatus.INACTIVE,
+            ):
                 self._status = PacketLoopStatus.STOPPED
 
     def _send_loop(self) -> None:
@@ -190,6 +207,8 @@ class PacketLoop:
                         timeout=self._poll_interval
                     )
                 except TunTimeout:
+                    if not self._check_activity_timeout():
+                        return
                     continue
                 except TunError as error:
                     self._set_error(error)
@@ -201,6 +220,7 @@ class PacketLoop:
                     with self._stats_lock:
                         self._packets_sent += 1
                         self._bytes_sent += len(packet)
+                    self._record_activity()
                 except (SessionError, TransportError) as error:
                     self._set_error(error)
                     return
@@ -217,6 +237,8 @@ class PacketLoop:
                 try:
                     record, sender = self._transport.receive()
                 except TransportTimeout:
+                    if not self._check_activity_timeout():
+                        return
                     continue
                 except TransportError as error:
                     self._set_error(error)
@@ -233,6 +255,7 @@ class PacketLoop:
                     with self._stats_lock:
                         self._packets_received += 1
                         self._bytes_received += len(packet)
+                    self._record_activity()
                 except SessionError as error:
                     with self._stats_lock:
                         self._packets_rejected += 1
@@ -243,6 +266,29 @@ class PacketLoop:
                     return
         finally:
             self._worker_finished()
+
+    def _record_activity(self) -> None:
+        """Record the time of a successfully forwarded packet."""
+        now = time.monotonic()
+        with self._stats_lock:
+            self._last_activity = time.time()
+            self._last_activity_monotonic = now
+
+    def _check_activity_timeout(self) -> bool:
+        """Stop the loop when no packet activity occurs within the limit."""
+        if self._idle_timeout is None:
+            return True
+
+        with self._stats_lock:
+            last_activity = self._last_activity_monotonic
+            if last_activity is None:
+                return True
+            if time.monotonic() - last_activity <= self._idle_timeout:
+                return True
+            self._status = PacketLoopStatus.INACTIVE
+
+        self._stop_event.set()
+        return False
 
     def _check_session(self) -> bool:
         """Stop the loop if its session has been closed externally."""
@@ -284,6 +330,7 @@ class PacketLoop:
         session: Session,
         peer_address: tuple[str, int],
         poll_interval: float,
+        idle_timeout: float | None,
     ) -> None:
         """Require the loopback transport and in-memory TUN adapter."""
         if not isinstance(transport, UDPTransport):
@@ -317,6 +364,16 @@ class PacketLoop:
         ):
             raise PacketLoopError(
                 "Peer must be a valid IPv4 loopback address."
+            )
+
+        if idle_timeout is not None and (
+            not isinstance(idle_timeout, (int, float))
+            or isinstance(idle_timeout, bool)
+            or not math.isfinite(idle_timeout)
+            or idle_timeout <= 0
+        ):
+            raise PacketLoopError(
+                "Idle timeout must be a positive number or None."
             )
 
         if (
