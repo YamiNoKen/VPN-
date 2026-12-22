@@ -102,7 +102,9 @@ def accept_client_handshake(
     except (HandshakeError, KeyExchangeError) as error:
         raise ConnectionError("client handshake was rejected") from error
     except (KeyError, TypeError) as error:
-        raise ConnectionError("client hello contains invalid fields") from error
+        raise ConnectionError(
+            "client hello contains invalid fields"
+        ) from error
 
     return server_hello, session
 
