@@ -31,7 +31,10 @@ def test_load_private_key_roundtrip(tmp_path):
     path = tmp_path / "client.key"
     write_private_key(path, key)
     loaded = load_private_key(str(path))
-    assert loaded.public_key().public_bytes_raw() == key.public_key().public_bytes_raw()
+    assert (
+        loaded.public_key().public_bytes_raw()
+        == key.public_key().public_bytes_raw()
+    )
 
 
 def test_load_private_key_missing_file(tmp_path):
