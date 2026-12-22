@@ -383,3 +383,133 @@ def _create_test_session():
     from crypto.session import Session
 
     return Session(b"a" * 32, b"b" * 32)
+
+
+def test_packet_loop_records_last_successful_activity():
+    client_transport = UDPTransport(timeout=0.02)
+    server_transport = UDPTransport(timeout=0.02)
+    client_tun = MemoryTUN()
+    server_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+            idle_timeout=1.0,
+        )
+        loop.start()
+        assert loop.last_activity is None
+
+        client_tun.inject_packet(b"health check packet")
+        deadline = time.monotonic() + 1.0
+        while loop.last_activity is None:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Packet activity was not recorded.")
+            time.sleep(0.01)
+
+        assert loop.last_activity <= time.time()
+        assert loop.status == PacketLoopStatus.RUNNING
+        assert loop.error is None
+        loop.stop()
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+        server_tun.close()
+
+
+def test_packet_loop_becomes_inactive_after_idle_timeout():
+    client_transport = UDPTransport(timeout=0.02)
+    server_transport = UDPTransport(timeout=0.02)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+            idle_timeout=0.15,
+        )
+        loop.start()
+
+        deadline = time.monotonic() + 1.0
+        while loop.status != PacketLoopStatus.INACTIVE:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Idle timeout was not detected.")
+            time.sleep(0.01)
+
+        while loop.is_running:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Inactive packet workers did not stop.")
+            time.sleep(0.01)
+
+        assert loop.last_activity is None
+        assert loop.error is None
+        assert loop.status == PacketLoopStatus.INACTIVE
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+
+
+def test_packet_loop_can_disable_idle_timeout():
+    client_transport = UDPTransport(timeout=0.02)
+    server_transport = UDPTransport(timeout=0.02)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+            idle_timeout=None,
+        )
+        loop.start()
+        time.sleep(0.2)
+
+        assert loop.status == PacketLoopStatus.RUNNING
+        assert loop.is_running
+        assert loop.last_activity is None
+        loop.stop()
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+
+
+def test_packet_loop_rejects_invalid_idle_timeout():
+    client_transport = UDPTransport(timeout=0.02)
+    client_tun = MemoryTUN()
+    session = _create_test_session()
+
+    try:
+        for timeout in (0, -1, True, float("inf")):
+            try:
+                PacketLoop(
+                    client_transport,
+                    client_tun,
+                    session,
+                    ("127.0.0.1", 9000),
+                    idle_timeout=timeout,
+                )
+            except PacketLoopError as error:
+                assert "Idle timeout" in str(error)
+            else:
+                raise AssertionError("Expected PacketLoopError")
+    finally:
+        client_transport.close()
+        client_tun.close()
+
