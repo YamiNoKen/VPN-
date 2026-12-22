@@ -1,5 +1,2 @@
-# Phase 1: Streamlit frontend and Flask API
 Flask
-streamlit
-requests
 cryptography
