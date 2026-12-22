@@ -1,6 +1,7 @@
 """Loopback-only UDP transport for encrypted MiniVPN records."""
 
 import ipaddress
+import math
 import socket
 
 
@@ -30,6 +31,7 @@ class UDPTransport:
         if (
             not isinstance(timeout, (int, float))
             or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
             or timeout <= 0
         ):
             raise TransportError("Timeout must be a positive number.")
@@ -39,7 +41,7 @@ class UDPTransport:
         try:
             self._socket.settimeout(timeout)
             self._socket.bind((host, port))
-        except OSError as error:
+        except (OSError, OverflowError, ValueError) as error:
             self._socket.close()
             raise TransportError("Could not bind the UDP socket.") from error
 
@@ -65,10 +67,7 @@ class UDPTransport:
         if len(data) > MAX_DATAGRAM_SIZE:
             raise TransportError("UDP data is larger than the datagram limit.")
 
-        if (
-            not isinstance(destination, tuple)
-            or len(destination) != 2
-        ):
+        if not isinstance(destination, tuple) or len(destination) != 2:
             raise TransportError("Destination must be an (IP, port) tuple.")
 
         host, port = destination
@@ -96,9 +95,13 @@ class UDPTransport:
         try:
             data, sender = self._socket.recvfrom(max_size)
         except socket.timeout as error:
-            raise TransportTimeout("No UDP datagram received in time.") from error
+            raise TransportTimeout(
+                "No UDP datagram received in time."
+            ) from error
         except OSError as error:
-            raise TransportError("Could not receive the UDP datagram.") from error
+            raise TransportError(
+                "Could not receive the UDP datagram."
+            ) from error
 
         return data, (sender[0], sender[1])
 
@@ -108,7 +111,7 @@ class UDPTransport:
             self._socket.close()
             self._closed = True
 
-    def __enter__(self):
+    def __enter__(self) -> "UDPTransport":
         """Allow the transport to be used as a context manager."""
         self._ensure_open()
         return self
