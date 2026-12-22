@@ -12,7 +12,7 @@ from network.transport import UDPTransport
 from network.tun import MemoryTUN
 
 
-def _create_manager():
+def _create_manager(idle_timeout=None):
     """Create a manager with isolated test-only components."""
     transport = UDPTransport(timeout=0.02)
     tun = MemoryTUN()
@@ -22,7 +22,7 @@ def _create_manager():
         tun,
         session,
         ("127.0.0.1", 9000),
-        idle_timeout=None,
+        idle_timeout=idle_timeout,
     )
     return ConnectionManager(packet_loop), transport, tun
 
@@ -81,8 +81,7 @@ def test_manager_stops_connection_and_can_stop_twice():
 
 
 def test_manager_reports_inactive_connection_health():
-    manager, transport, tun = _create_manager()
-    manager._packet_loop._idle_timeout = 0.05
+    manager, transport, tun = _create_manager(idle_timeout=0.05)
 
     try:
         manager.start()
