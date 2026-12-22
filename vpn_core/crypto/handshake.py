@@ -18,8 +18,8 @@ from crypto.messages import (
 )
 
 
-CLIENT_SIGNING_CONTEXT = b"MiniVPN client handshake v1\\x00"
-SERVER_SIGNING_CONTEXT = b"MiniVPN server handshake v1\\x00"
+CLIENT_SIGNING_CONTEXT = b"MiniVPN client handshake v1:"
+SERVER_SIGNING_CONTEXT = b"MiniVPN server handshake v1:"
 
 
 class HandshakeError(Exception):
@@ -140,7 +140,9 @@ def _client_signing_payload(
     try:
         client_id_bytes = client_id.encode("ascii")
     except (AttributeError, UnicodeEncodeError) as error:
-        raise HandshakeError("client ID must contain ASCII characters") from error
+        raise HandshakeError(
+            "client ID must contain ASCII characters"
+        ) from error
 
     if not 1 <= len(client_id_bytes) <= 64:
         raise HandshakeError("client ID length must be between 1 and 64 bytes")
