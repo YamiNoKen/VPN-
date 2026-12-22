@@ -135,8 +135,6 @@ def test_client_rejects_non_loopback_server_address():
 
 
 def test_send_rejects_non_loopback_peer():
-    identity = Ed25519PrivateKey.generate()
-
     with UDPTransport() as transport:
         with pytest.raises(NetworkConnectionError, match="loopback"):
             send_encrypted(
