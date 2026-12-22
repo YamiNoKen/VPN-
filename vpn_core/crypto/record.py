@@ -87,4 +87,6 @@ def _validate_sequence(sequence_number: int) -> None:
         or sequence_number < 0
         or sequence_number > MAX_SEQUENCE
     ):
-        raise RecordError("Sequence number must be an unsigned 64-bit integer.")
+        raise RecordError(
+            "Sequence number must be an unsigned 64-bit integer."
+        )
