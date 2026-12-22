@@ -1,6 +1,7 @@
 """Run continuous packet forwarding over an isolated loopback connection."""
 
 import ipaddress
+import math
 import threading
 
 from crypto.session import Session, SessionError
@@ -84,6 +85,7 @@ class PacketLoop:
         if (
             not isinstance(join_timeout, (int, float))
             or isinstance(join_timeout, bool)
+            or not math.isfinite(join_timeout)
             or join_timeout <= 0
         ):
             raise PacketLoopError("Join timeout must be a positive number.")
@@ -189,6 +191,7 @@ class PacketLoop:
         if (
             not isinstance(poll_interval, (int, float))
             or isinstance(poll_interval, bool)
+            or not math.isfinite(poll_interval)
             or poll_interval <= 0
         ):
             raise PacketLoopError("Poll interval must be a positive number.")
