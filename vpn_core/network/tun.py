@@ -75,7 +75,9 @@ class MemoryTUN:
             else:
                 packet = packet_queue.get(timeout=timeout)
         except Empty as error:
-            raise TunTimeout("No packet available before the timeout.") from error
+            raise TunTimeout(
+                "No packet available before the timeout."
+            ) from error
 
         if packet is None:
             raise TunError("Memory TUN is closed.")
