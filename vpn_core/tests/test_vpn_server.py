@@ -1,6 +1,5 @@
 """Tests for the high-level MiniVPN server controller."""
 
-import threading
 import time
 
 import pytest
