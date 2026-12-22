@@ -64,6 +64,8 @@
     document.getElementById(id).textContent = value;
   }
 
+  let previousTraffic = null;
+
   function formatBytes(value) {
     if (value === null || value === undefined) return "—";
     const number = Number(value);
@@ -71,6 +73,13 @@
     if (number < 1024) return number + " B";
     if (number < 1048576) return (number / 1024).toFixed(1) + " KB";
     return (number / 1048576).toFixed(2) + " MB";
+  }
+
+  function formatRate(value) {
+    if (!Number.isFinite(value) || value < 0) return "—";
+    if (value < 1024) return value.toFixed(0) + " B/s";
+    if (value < 1048576) return (value / 1024).toFixed(1) + " KB/s";
+    return (value / 1048576).toFixed(2) + " MB/s";
   }
 
   async function refresh() {
@@ -98,6 +107,27 @@
       setText("packets-received", stats.packets_received ?? "—");
       setText("bytes-sent", formatBytes(stats.bytes_sent));
       setText("bytes-received", formatBytes(stats.bytes_received));
+
+      const now = performance.now();
+      if (previousTraffic && now > previousTraffic.time) {
+        const elapsed = (now - previousTraffic.time) / 1000;
+        const upload = Math.max(
+          0, (Number(stats.bytes_sent || 0) - previousTraffic.sent) / elapsed
+        );
+        const download = Math.max(
+          0, (Number(stats.bytes_received || 0) - previousTraffic.received) / elapsed
+        );
+        setText("upload-rate", formatRate(upload));
+        setText("download-rate", formatRate(download));
+      } else {
+        setText("upload-rate", "0 B/s");
+        setText("download-rate", "0 B/s");
+      }
+      previousTraffic = {
+        time: now,
+        sent: Number(stats.bytes_sent || 0),
+        received: Number(stats.bytes_received || 0)
+      };
       setText("packets-rejected", stats.packets_rejected ?? "—");
       setText(
         "uptime",
@@ -123,6 +153,9 @@
       );
       setText("last-updated", "Updated " + new Date().toLocaleTimeString());
     } catch (error) {
+      previousTraffic = null;
+      setText("upload-rate", "—");
+      setText("download-rate", "—");
       setText("api-state", "Offline");
       setText("vpn-status", "API unavailable");
       setText("status-caption", "The status endpoint could not be reached.");
