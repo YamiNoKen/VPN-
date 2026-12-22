@@ -2,14 +2,18 @@
   const root = document.documentElement;
   const button = document.getElementById("theme-toggle");
   const label = document.querySelector(".theme-label");
-  const icon = document.querySelector(".theme-icon");
   const role = document.body.dataset.role;
+  const navLinks = document.querySelectorAll(".nav-link");
 
   function applyTheme(theme) {
-    root.dataset.theme = theme;
     const dark = theme === "dark";
-    label.textContent = dark ? "Light mode" : "Dark mode";
-    icon.textContent = dark ? "☼" : "☾";
+    root.dataset.theme = theme;
+    label.textContent = dark ? "Dark mode" : "Light mode";
+    button.setAttribute("aria-pressed", String(!dark));
+    button.setAttribute(
+      "aria-label",
+      dark ? "Switch to light mode" : "Switch to dark mode"
+    );
     document.querySelector('meta[name="theme-color"]').content =
       dark ? "#0b1020" : "#f3f6fc";
   }
@@ -23,6 +27,13 @@
     const theme = root.dataset.theme === "dark" ? "light" : "dark";
     localStorage.setItem("minivpn-theme", theme);
     applyTheme(theme);
+  });
+
+  navLinks.forEach((link) => {
+    link.addEventListener("click", () => {
+      navLinks.forEach((item) => item.classList.remove("active"));
+      link.classList.add("active");
+    });
   });
 
   function setText(id, value) {
@@ -41,28 +52,51 @@
   async function refresh() {
     try {
       const response = await fetch("/api/status", { cache: "no-store" });
-      if (!response.ok) throw new Error("Status API returned " + response.status);
+      if (!response.ok) {
+        throw new Error("Status API returned " + response.status);
+      }
       const data = await response.json();
       const stats = data.stats || {};
       const health = data.health || {};
       setText("api-state", "Online");
       setText("vpn-status", data.status || "Unknown");
-      setText("status-caption", data.error ? data.error.message :
-        (health.is_healthy ? "Authenticated session is active" : "No active forwarding session"));
-      setText("health-state", health.is_healthy ? "Healthy" : (health.status || "Unknown"));
+      setText(
+        "status-caption",
+        data.error ? data.error.message :
+          (health.is_healthy ? "Authenticated session is active" :
+            "No active forwarding session")
+      );
+      setText(
+        "health-state",
+        health.is_healthy ? "Healthy" : (health.status || "Unknown")
+      );
       setText("packets-sent", stats.packets_sent ?? "—");
       setText("packets-received", stats.packets_received ?? "—");
       setText("bytes-sent", formatBytes(stats.bytes_sent));
       setText("bytes-received", formatBytes(stats.bytes_received));
       setText("packets-rejected", stats.packets_rejected ?? "—");
-      setText("uptime", stats.uptime_seconds === undefined ? "—" :
-        Number(stats.uptime_seconds).toFixed(1) + " s");
-      setText("last-activity", health.last_activity ?
-        new Date(health.last_activity * 1000).toLocaleTimeString() : "No packet activity yet");
-      setText("message-title", data.error ? "Controller reported an error" : "Controller connected");
-      setText("system-message", data.error ?
-        data.error.type + ": " + data.error.message :
-        role.charAt(0).toUpperCase() + role.slice(1) + " telemetry is read from the Python controller.");
+      setText(
+        "uptime",
+        stats.uptime_seconds === undefined ? "—" :
+          Number(stats.uptime_seconds).toFixed(1) + " s"
+      );
+      setText(
+        "last-activity",
+        health.last_activity ?
+          new Date(health.last_activity * 1000).toLocaleTimeString() :
+          "No packet activity yet"
+      );
+      setText(
+        "message-title",
+        data.error ? "Controller reported an error" : "Controller connected"
+      );
+      setText(
+        "system-message",
+        data.error ?
+          data.error.type + ": " + data.error.message :
+          role.charAt(0).toUpperCase() + role.slice(1) +
+            " telemetry is read from the Python controller."
+      );
       setText("last-updated", "Updated " + new Date().toLocaleTimeString());
     } catch (error) {
       setText("api-state", "Offline");
