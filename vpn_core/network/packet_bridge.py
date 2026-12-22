@@ -22,6 +22,7 @@ def send_packet_from_tun(
 ) -> None:
     """Read one synthetic packet and send it as an encrypted UDP record."""
     try:
+        _validate_tun(tun)
         packet = tun.read_packet(timeout=timeout)
         send_encrypted(transport, session, peer_address, packet)
     except (TunError, NetworkConnectionError) as error:
@@ -38,6 +39,7 @@ def receive_packet_to_tun(
 ) -> bytes:
     """Receive one encrypted record and write its packet to the TUN adapter."""
     try:
+        _validate_tun(tun)
         packet = receive_decrypted(transport, session, expected_peer)
         tun.write_packet(packet)
         return packet
