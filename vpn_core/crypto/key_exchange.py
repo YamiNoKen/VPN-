@@ -85,3 +85,50 @@ def _validate_inputs(
         raise KeyExchangeError("client nonce must contain 16 bytes")
     if not isinstance(server_nonce, bytes) or len(server_nonce) != NONCE_SIZE:
         raise KeyExchangeError("server nonce must contain 16 bytes")
+
+DIRECTIONAL_SESSION_KEY_SIZE = 32
+DIRECTIONAL_KEYS_INFO = b"MiniVPN directional session keys v1"
+
+
+def derive_session_keys(
+    private_key: X25519PrivateKey,
+    peer_public_key_bytes: bytes,
+    client_nonce: bytes,
+    server_nonce: bytes,
+) -> tuple[bytes, bytes]:
+    """Derive client-to-server and server-to-client keys.
+
+    Both peers receive the keys in the same order. The client uses the
+    first key to send and the second to receive; the server does the
+    opposite.
+    """
+    _validate_inputs(
+        private_key,
+        peer_public_key_bytes,
+        client_nonce,
+        server_nonce,
+    )
+
+    try:
+        peer_public_key = X25519PublicKey.from_public_bytes(
+            peer_public_key_bytes
+        )
+        shared_secret = private_key.exchange(peer_public_key)
+    except ValueError as error:
+        raise KeyExchangeError("X25519 key exchange failed") from error
+
+    salt = hashlib.sha256(
+        KDF_SALT_CONTEXT + client_nonce + server_nonce
+    ).digest()
+    key_material = HKDF(
+        algorithm=hashes.SHA256(),
+        length=DIRECTIONAL_SESSION_KEY_SIZE * 2,
+        salt=salt,
+        info=DIRECTIONAL_KEYS_INFO,
+    ).derive(shared_secret)
+
+    client_to_server_key = key_material[:DIRECTIONAL_SESSION_KEY_SIZE]
+    server_to_client_key = key_material[DIRECTIONAL_SESSION_KEY_SIZE:]
+
+    return client_to_server_key, server_to_client_key
+
