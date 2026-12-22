@@ -3,6 +3,8 @@
 import ipaddress
 import math
 import threading
+import time
+from dataclasses import dataclass
 
 from crypto.session import Session, SessionError
 from network.transport import (
@@ -11,6 +13,19 @@ from network.transport import (
     UDPTransport,
 )
 from network.tun import MemoryTUN, TunError, TunTimeout
+
+
+@dataclass(frozen=True)
+class PacketLoopStats:
+    """A read-only snapshot of packet-loop activity."""
+
+    packets_sent: int
+    packets_received: int
+    bytes_sent: int
+    bytes_received: int
+    packets_rejected: int
+    uptime_seconds: float
+    is_running: bool
 
 
 class PacketLoopError(Exception):
@@ -41,11 +56,37 @@ class PacketLoop:
         self._threads: list[threading.Thread] = []
         self._error: Exception | None = None
         self._running = False
+        self._stats_lock = threading.Lock()
+        self._packets_sent = 0
+        self._packets_received = 0
+        self._bytes_sent = 0
+        self._bytes_received = 0
+        self._packets_rejected = 0
+        self._uptime_seconds = 0.0
+        self._started_at: float | None = None
 
     @property
     def is_running(self) -> bool:
         """Return whether the forwarding threads are active."""
         return self._running
+
+    @property
+    def stats(self) -> PacketLoopStats:
+        """Return a thread-safe snapshot of packet counters and uptime."""
+        with self._stats_lock:
+            uptime = self._uptime_seconds
+            if self._started_at is not None:
+                uptime += time.monotonic() - self._started_at
+
+            return PacketLoopStats(
+                packets_sent=self._packets_sent,
+                packets_received=self._packets_received,
+                bytes_sent=self._bytes_sent,
+                bytes_received=self._bytes_received,
+                packets_rejected=self._packets_rejected,
+                uptime_seconds=uptime,
+                is_running=self._running,
+            )
 
     @property
     def error(self) -> Exception | None:
@@ -62,6 +103,8 @@ class PacketLoop:
 
         self._stop_event.clear()
         self._error = None
+        with self._stats_lock:
+            self._started_at = time.monotonic()
         self._threads = [
             threading.Thread(
                 target=self._send_loop,
@@ -98,7 +141,13 @@ class PacketLoop:
         if any(thread.is_alive() for thread in self._threads):
             raise PacketLoopError("Packet workers did not stop in time.")
 
-        self._running = False
+        with self._stats_lock:
+            if self._started_at is not None:
+                self._uptime_seconds += (
+                    time.monotonic() - self._started_at
+                )
+                self._started_at = None
+            self._running = False
 
     def _send_loop(self) -> None:
         """Read synthetic packets and send encrypted records."""
@@ -116,6 +165,9 @@ class PacketLoop:
             try:
                 record = self._session.encrypt(packet)
                 self._transport.send(record, self._peer_address)
+                with self._stats_lock:
+                    self._packets_sent += 1
+                    self._bytes_sent += len(packet)
             except (SessionError, TransportError) as error:
                 self._set_error(error)
                 return
@@ -132,12 +184,22 @@ class PacketLoop:
                 return
 
             if sender != self._peer_address:
+                with self._stats_lock:
+                    self._packets_rejected += 1
                 continue
 
             try:
                 packet = self._session.decrypt(record)
                 self._tun.write_packet(packet)
-            except (SessionError, TunError) as error:
+                with self._stats_lock:
+                    self._packets_received += 1
+                    self._bytes_received += len(packet)
+            except SessionError as error:
+                with self._stats_lock:
+                    self._packets_rejected += 1
+                self._set_error(error)
+                return
+            except TunError as error:
                 self._set_error(error)
                 return
 
