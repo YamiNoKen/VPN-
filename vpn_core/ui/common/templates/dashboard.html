@@ -74,6 +74,24 @@
           </div>
         </section>
 
+        <section class="control-card glass-card" aria-labelledby="control-title">
+          <div class="control-copy">
+            <div class="card-kicker">VPN CONTROLS</div>
+            <h2 id="control-title">{{ "Manage client connection" if role == "client" else "Manage server" }}</h2>
+            <p id="control-description">{{ "Connect to or disconnect from the local authenticated VPN server." if role == "client" else "Start or stop the local server listener. Stopping the server also disconnects the demo client." }}</p>
+            <p class="control-feedback" id="control-feedback" role="status" aria-live="polite">Controls are ready.</p>
+          </div>
+          <div class="control-actions">
+            {% if role == "client" %}
+            <button class="action-button primary-action" id="connect-button" type="button">Connect</button>
+            <button class="action-button secondary-action" id="disconnect-button" type="button">Disconnect</button>
+            {% else %}
+            <button class="action-button primary-action" id="start-button" type="button">Start Server</button>
+            <button class="action-button secondary-action" id="stop-button" type="button">Stop Server</button>
+            {% endif %}
+          </div>
+        </section>
+
         <section class="section-heading">
           <div><div class="card-kicker">LIVE TELEMETRY</div><h2>Traffic overview</h2></div>
           <span class="refresh-indicator"><i></i> Auto refresh · 3s</span>
