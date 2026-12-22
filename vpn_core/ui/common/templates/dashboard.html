@@ -52,7 +52,7 @@
       <div class="content-area">
         <section class="hero" id="overview">
           <div class="hero-copy">
-            <h2>Your VPN at a glance<span>.</span></h2>
+            <h2>{{ "Client Dashboard" if role == "client" else "Server Dashboard" }}</h2>
             <p>{{ "Monitor your client connection and encrypted session activity." if role == "client" else "Monitor your server connection and authenticated session activity." }}</p>
           </div>
           <div class="hero-mark" aria-hidden="true"><span>M</span><i></i></div>
