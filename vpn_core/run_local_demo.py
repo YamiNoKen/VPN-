@@ -18,6 +18,8 @@ CLIENT_PORT = 5000
 SERVER_HOST = "127.0.0.1"
 SERVER_PORT = 5001
 PACKET_TIMEOUT = 5.0
+TRAFFIC_INTERVAL = 0.2
+SYNTHETIC_PACKET_SIZE = 256
 
 
 def wait_for_connection(vpn: LocalVPN, timeout: float = 5.0) -> None:
@@ -58,6 +60,29 @@ def exchange_synthetic_packets(vpn: LocalVPN) -> None:
     print(f"Server -> Client: {len(server_packet)} bytes")
 
 
+def generate_continuous_traffic(
+    vpn: LocalVPN,
+    stop_event: threading.Event,
+) -> None:
+    """Inject low-rate synthetic packets in both directions."""
+    sequence = 0
+    packet_body = b"X" * SYNTHETIC_PACKET_SIZE
+
+    while not stop_event.is_set():
+        sequence += 1
+        header = f"demo-packet-{sequence:08d}|".encode("ascii")
+        packet = (header + packet_body)[:SYNTHETIC_PACKET_SIZE]
+
+        try:
+            vpn.client_tun.inject_packet(packet)
+            vpn.server_tun.inject_packet(packet)
+        except Exception as error:
+            print(f"Synthetic traffic generator stopped: {error}")
+            return
+
+        stop_event.wait(TRAFFIC_INTERVAL)
+
+
 def start_dashboard(app, host: str, port: int, name: str):
     """Start one Flask dashboard in a background server thread."""
     http_server = make_server(host, port, app, threaded=True)
@@ -84,6 +109,8 @@ def main() -> None:
 
     client_http = None
     server_http = None
+    traffic_stop = threading.Event()
+    traffic_thread = None
 
     try:
         print("Starting isolated local VPN...")
@@ -109,13 +136,25 @@ def main() -> None:
         print("Both dashboards are running:")
         print(f"Client: http://{CLIENT_HOST}:{CLIENT_PORT}")
         print(f"Server: http://{SERVER_HOST}:{SERVER_PORT}")
-        print("Refresh the dashboards to view the traffic counters.")
+        traffic_thread = threading.Thread(
+            target=generate_continuous_traffic,
+            args=(vpn, traffic_stop),
+            name="minivpn-synthetic-traffic",
+            daemon=True,
+        )
+        traffic_thread.start()
+
+        print("Continuous synthetic traffic is running (5 packets/second/direction).")
+        print("Refresh rates update automatically every 3 seconds.")
         print("Press Ctrl+C to stop the demo.")
 
         threading.Event().wait()
     except KeyboardInterrupt:
         print("\nStopping local demo...")
     finally:
+        traffic_stop.set()
+        if traffic_thread is not None:
+            traffic_thread.join(timeout=1.0)
         if client_http is not None:
             client_http.shutdown()
         if server_http is not None:
