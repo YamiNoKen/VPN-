@@ -92,11 +92,9 @@
 
     function makePoints(key) {
       return trafficHistory.map((sample, index) => {
-        const x = chartLeft + (
-          trafficHistory.length === 1
-            ? chartWidth
-            : (index / (historyLimit - 1)) * chartWidth
-        );
+        const historyPosition = historyLimit - trafficHistory.length + index;
+        const x = chartLeft +
+          (historyPosition / (historyLimit - 1)) * chartWidth;
         const y = chartTop + chartHeight -
           (sample[key] / maximum) * chartHeight;
         return x.toFixed(1) + "," + y.toFixed(1);
