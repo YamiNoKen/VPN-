@@ -164,6 +164,110 @@ def test_packet_loop_rejects_starting_twice():
         client_tun.close()
 
 
+
+def test_packet_loop_tracks_packet_and_byte_statistics():
+    client_transport = UDPTransport(timeout=0.1)
+    server_transport = UDPTransport(timeout=0.1)
+    client_tun = MemoryTUN()
+    server_tun = MemoryTUN()
+
+    try:
+        client_session, server_session, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        client_loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+        )
+        server_loop = PacketLoop(
+            server_transport,
+            server_tun,
+            server_session,
+            client_transport.local_address,
+        )
+
+        initial_stats = client_loop.stats
+        assert initial_stats.packets_sent == 0
+        assert initial_stats.packets_received == 0
+        assert initial_stats.bytes_sent == 0
+        assert initial_stats.bytes_received == 0
+        assert initial_stats.packets_rejected == 0
+        assert initial_stats.uptime_seconds == 0
+        assert not initial_stats.is_running
+
+        client_loop.start()
+        server_loop.start()
+        client_packet = b"client statistics packet"
+        server_packet = b"server statistics packet"
+        client_tun.inject_packet(client_packet)
+        server_tun.inject_packet(server_packet)
+
+        assert _read_packet(server_tun) == client_packet
+        assert _read_packet(client_tun) == server_packet
+
+        client_loop.stop()
+        server_loop.stop()
+
+        client_stats = client_loop.stats
+        server_stats = server_loop.stats
+        assert client_stats.packets_sent == 1
+        assert client_stats.packets_received == 1
+        assert client_stats.bytes_sent == len(client_packet)
+        assert client_stats.bytes_received == len(server_packet)
+        assert client_stats.packets_rejected == 0
+        assert client_stats.uptime_seconds > 0
+        assert not client_stats.is_running
+        assert server_stats.packets_sent == 1
+        assert server_stats.packets_received == 1
+        assert server_stats.bytes_sent == len(server_packet)
+        assert server_stats.bytes_received == len(client_packet)
+    finally:
+        client_transport.close()
+        server_transport.close()
+        client_tun.close()
+        server_tun.close()
+
+
+def test_packet_loop_counts_packets_from_unexpected_peer():
+    client_transport = UDPTransport(timeout=0.05)
+    server_transport = UDPTransport(timeout=0.05)
+    rogue_transport = UDPTransport(timeout=0.05)
+    client_tun = MemoryTUN()
+
+    try:
+        client_session, _, _ = _create_sessions(
+            client_transport, server_transport
+        )
+        loop = PacketLoop(
+            client_transport,
+            client_tun,
+            client_session,
+            server_transport.local_address,
+        )
+        loop.start()
+        rogue_transport.send(
+            b"untrusted synthetic datagram",
+            client_transport.local_address,
+        )
+
+        deadline = time.monotonic() + 1.0
+        while loop.stats.packets_rejected == 0:
+            if time.monotonic() >= deadline:
+                raise AssertionError("Unexpected peer packet was not counted.")
+            time.sleep(0.01)
+
+        loop.stop()
+        assert loop.stats.packets_rejected == 1
+        assert loop.error is None
+    finally:
+        client_transport.close()
+        server_transport.close()
+        rogue_transport.close()
+        client_tun.close()
+
+
 def _create_test_session():
     """Create a session with distinct test-only directional keys."""
     from crypto.session import Session
