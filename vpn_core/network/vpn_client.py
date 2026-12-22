@@ -126,6 +126,13 @@ class VPNClient:
             ):
                 raise VPNClientError("VPN client is already connected.")
 
+            if self._manager is not None:
+                self._manager.stop()
+            if self._session is not None:
+                self._session.close()
+
+            self._manager = None
+            self._session = None
             self._status = VPNClientStatus.CONNECTING
             self._error = None
             session = None
