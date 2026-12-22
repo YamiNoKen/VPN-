@@ -66,7 +66,7 @@ def test_packet_loops_forward_synthetic_packets_both_ways():
             client_transport,
             client_tun,
             client_session,
-            server_peer,
+            server_transport.local_address,
         )
         server_loop = PacketLoop(
             server_transport,
