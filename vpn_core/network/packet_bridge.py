@@ -1,6 +1,6 @@
 """Move synthetic TUN packets through the encrypted loopback connection."""
 
-from network.connection import (
+from crypto.session import Session\nfrom network.connection import (
     NetworkConnectionError,
     receive_decrypted,
     send_encrypted,
@@ -16,13 +16,14 @@ class PacketBridgeError(Exception):
 def send_packet_from_tun(
     transport: UDPTransport,
     tun: MemoryTUN,
+    session: Session,
     peer_address: tuple[str, int],
     timeout: float | None = None,
 ) -> None:
     """Read one synthetic packet and send it as an encrypted UDP record."""
     try:
         packet = tun.read_packet(timeout=timeout)
-        send_encrypted(transport, _validate_tun(tun), peer_address, packet)
+        send_encrypted(transport, session, peer_address, packet)
     except (TunError, NetworkConnectionError) as error:
         raise PacketBridgeError(
             "Could not send the TUN packet through the encrypted connection."
@@ -32,11 +33,12 @@ def send_packet_from_tun(
 def receive_packet_to_tun(
     transport: UDPTransport,
     tun: MemoryTUN,
+    session: Session,
     expected_peer: tuple[str, int],
 ) -> bytes:
     """Receive one encrypted record and write its packet to the TUN adapter."""
     try:
-        packet = receive_decrypted(transport, _validate_tun(tun), expected_peer)
+        packet = receive_decrypted(transport, session, expected_peer)
         tun.write_packet(packet)
         return packet
     except (TunError, NetworkConnectionError) as error:
