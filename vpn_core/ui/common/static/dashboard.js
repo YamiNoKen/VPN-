@@ -1,0 +1,79 @@
+(() => {
+  const root = document.documentElement;
+  const button = document.getElementById("theme-toggle");
+  const label = document.querySelector(".theme-label");
+  const icon = document.querySelector(".theme-icon");
+  const role = document.body.dataset.role;
+
+  function applyTheme(theme) {
+    root.dataset.theme = theme;
+    const dark = theme === "dark";
+    label.textContent = dark ? "Light mode" : "Dark mode";
+    icon.textContent = dark ? "☼" : "☾";
+    document.querySelector('meta[name="theme-color"]').content =
+      dark ? "#0b1020" : "#f3f6fc";
+  }
+
+  const saved = localStorage.getItem("minivpn-theme");
+  const preferred = window.matchMedia("(prefers-color-scheme: light)").matches
+    ? "light" : "dark";
+  applyTheme(saved || preferred);
+
+  button.addEventListener("click", () => {
+    const theme = root.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("minivpn-theme", theme);
+    applyTheme(theme);
+  });
+
+  function setText(id, value) {
+    document.getElementById(id).textContent = value;
+  }
+
+  function formatBytes(value) {
+    if (value === null || value === undefined) return "—";
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    if (number < 1024) return number + " B";
+    if (number < 1048576) return (number / 1024).toFixed(1) + " KB";
+    return (number / 1048576).toFixed(2) + " MB";
+  }
+
+  async function refresh() {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store" });
+      if (!response.ok) throw new Error("Status API returned " + response.status);
+      const data = await response.json();
+      const stats = data.stats || {};
+      const health = data.health || {};
+      setText("api-state", "Online");
+      setText("vpn-status", data.status || "Unknown");
+      setText("status-caption", data.error ? data.error.message :
+        (health.is_healthy ? "Authenticated session is active" : "No active forwarding session"));
+      setText("health-state", health.is_healthy ? "Healthy" : (health.status || "Unknown"));
+      setText("packets-sent", stats.packets_sent ?? "—");
+      setText("packets-received", stats.packets_received ?? "—");
+      setText("bytes-sent", formatBytes(stats.bytes_sent));
+      setText("bytes-received", formatBytes(stats.bytes_received));
+      setText("packets-rejected", stats.packets_rejected ?? "—");
+      setText("uptime", stats.uptime_seconds === undefined ? "—" :
+        Number(stats.uptime_seconds).toFixed(1) + " s");
+      setText("last-activity", health.last_activity ?
+        new Date(health.last_activity * 1000).toLocaleTimeString() : "No packet activity yet");
+      setText("message-title", data.error ? "Controller reported an error" : "Controller connected");
+      setText("system-message", data.error ?
+        data.error.type + ": " + data.error.message :
+        role.charAt(0).toUpperCase() + role.slice(1) + " telemetry is read from the Python controller.");
+      setText("last-updated", "Updated " + new Date().toLocaleTimeString());
+    } catch (error) {
+      setText("api-state", "Offline");
+      setText("vpn-status", "API unavailable");
+      setText("status-caption", "The status endpoint could not be reached.");
+      setText("message-title", "Waiting for backend");
+      setText("system-message", error.message);
+      setText("last-updated", "Retrying automatically");
+    }
+  }
+
+  refresh();
+  window.setInterval(refresh, 3000);
+})();
