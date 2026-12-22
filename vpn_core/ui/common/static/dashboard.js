@@ -64,6 +64,78 @@
     document.getElementById(id).textContent = value;
   }
 
+  const controlFeedback = document.getElementById("control-feedback");
+  const controlButtons = Array.from(
+    document.querySelectorAll(".action-button")
+  );
+
+  function setControlFeedback(message, isError = false) {
+    if (!controlFeedback) return;
+    controlFeedback.textContent = message;
+    controlFeedback.classList.toggle("control-error", isError);
+  }
+
+  function updateControlButtons(status) {
+    if (role === "client") {
+      const connected = status === "CONNECTED";
+      const busy = status === "CONNECTING";
+      const connectButton = document.getElementById("connect-button");
+      const disconnectButton = document.getElementById("disconnect-button");
+      if (connectButton) connectButton.disabled = connected || busy;
+      if (disconnectButton) disconnectButton.disabled = !connected || busy;
+      return;
+    }
+
+    const active = ["LISTENING", "CONNECTED", "INACTIVE"].includes(status);
+    const startButton = document.getElementById("start-button");
+    const stopButton = document.getElementById("stop-button");
+    if (startButton) startButton.disabled = active;
+    if (stopButton) stopButton.disabled = !active;
+  }
+
+  async function runControl(action, button) {
+    if (!button || button.disabled) return;
+    const originalText = button.textContent;
+    controlButtons.forEach((item) => { item.disabled = true; });
+    button.textContent = "Please wait…";
+    setControlFeedback("Running " + action + "…");
+
+    try {
+      const response = await fetch("/api/control/" + action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "The action could not be completed.");
+      }
+      setControlFeedback(result.message || "Action completed.");
+      await refresh();
+    } catch (error) {
+      setControlFeedback(error.message, true);
+      await refresh();
+    } finally {
+      button.textContent = originalText;
+      const status = document.getElementById("vpn-status").textContent;
+      updateControlButtons(status);
+    }
+  }
+
+  [
+    ["connect-button", "connect"],
+    ["disconnect-button", "disconnect"],
+    ["start-button", "start"],
+    ["stop-button", "stop"]
+  ].forEach(([buttonId, action]) => {
+    const controlButton = document.getElementById(buttonId);
+    if (controlButton) {
+      controlButton.addEventListener("click", () => {
+        runControl(action, controlButton);
+      });
+    }
+  });
+
   let previousTraffic = null;
   const trafficHistory = [];
   const historyLimit = 20;
@@ -136,6 +208,7 @@
       const health = data.health || {};
       setText("api-state", "Online");
       setText("vpn-status", data.status || "Unknown");
+      updateControlButtons(data.status || "Unknown");
       setText(
         "status-caption",
         data.error ? data.error.message :
@@ -203,6 +276,7 @@
       setText("download-rate", "—");
       setText("api-state", "Offline");
       setText("vpn-status", "API unavailable");
+      controlButtons.forEach((item) => { item.disabled = true; });
       setText("status-caption", "The status endpoint could not be reached.");
       setText("message-title", "Waiting for backend");
       setText("system-message", error.message);
