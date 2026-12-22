@@ -512,4 +512,3 @@ def test_packet_loop_rejects_invalid_idle_timeout():
     finally:
         client_transport.close()
         client_tun.close()
-
