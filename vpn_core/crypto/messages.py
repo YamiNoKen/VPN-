@@ -26,7 +26,9 @@ def serialize_client_hello(
 ) -> bytes:
     """Encode a CLIENT_HELLO message into bytes."""
     client_id_bytes = _validate_client_id(client_id)
-    _validate_field(ephemeral_public_key, EPHEMERAL_KEY_SIZE, "ephemeral public key")
+    _validate_field(
+        ephemeral_public_key, EPHEMERAL_KEY_SIZE, "ephemeral public key"
+    )
     _validate_field(nonce, NONCE_SIZE, "nonce")
     _validate_field(signature, SIGNATURE_SIZE, "signature")
 
@@ -61,14 +63,18 @@ def parse_client_hello(message: bytes) -> dict[str, object]:
 
     client_id_start = version_end + 1
     client_id_end = client_id_start + client_id_size
-    expected_size = client_id_end + EPHEMERAL_KEY_SIZE + NONCE_SIZE + SIGNATURE_SIZE
+    expected_size = (
+        client_id_end + EPHEMERAL_KEY_SIZE + NONCE_SIZE + SIGNATURE_SIZE
+    )
     if len(message) != expected_size:
         raise MessageFormatError("CLIENT_HELLO has an invalid length")
 
     try:
         client_id = message[client_id_start:client_id_end].decode("ascii")
     except UnicodeDecodeError as error:
-        raise MessageFormatError("client ID must contain ASCII characters") from error
+        raise MessageFormatError(
+            "client ID must contain ASCII characters"
+        ) from error
 
     key_start = client_id_end
     nonce_start = key_start + EPHEMERAL_KEY_SIZE
@@ -89,7 +95,9 @@ def serialize_server_hello(
     signature: bytes,
 ) -> bytes:
     """Encode a SERVER_HELLO message into bytes."""
-    _validate_field(ephemeral_public_key, EPHEMERAL_KEY_SIZE, "ephemeral public key")
+    _validate_field(
+        ephemeral_public_key, EPHEMERAL_KEY_SIZE, "ephemeral public key"
+    )
     _validate_field(nonce, NONCE_SIZE, "nonce")
     _validate_field(signature, SIGNATURE_SIZE, "signature")
 
@@ -121,10 +129,14 @@ def _validate_client_id(client_id: str) -> bytes:
     try:
         encoded = client_id.encode("ascii")
     except (AttributeError, UnicodeEncodeError) as error:
-        raise MessageFormatError("client ID must contain ASCII characters") from error
+        raise MessageFormatError(
+            "client ID must contain ASCII characters"
+        ) from error
 
     if not 1 <= len(encoded) <= MAX_CLIENT_ID_SIZE:
-        raise MessageFormatError("client ID length must be between 1 and 64 bytes")
+        raise MessageFormatError(
+            "client ID length must be between 1 and 64 bytes"
+        )
     return encoded
 
 
