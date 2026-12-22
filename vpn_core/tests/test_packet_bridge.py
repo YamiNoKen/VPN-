@@ -34,7 +34,9 @@ def test_synthetic_packets_cross_the_encrypted_loopback_connection():
                 authorized_clients,
                 server_identity,
             )
-            receive_packet_to_tun(\n                server_transport, server_tun, session, peer\n            )
+            receive_packet_to_tun(
+                server_transport, server_tun, session, peer
+            )
             server_result["incoming"] = server_tun.read_written_packet()
 
             server_tun.inject_packet(b"synthetic reply packet")
