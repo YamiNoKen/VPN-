@@ -2,7 +2,6 @@
 
 import pytest
 
-from crypto.cipher import encrypt_message
 from crypto.record import RecordError, create_record, open_record
 from crypto.replay import ReplayWindow
 
