@@ -186,7 +186,9 @@ class PacketLoop:
             or isinstance(port, bool)
             or not 1 <= port <= 65535
         ):
-            raise PacketLoopError("Peer must be a valid IPv4 loopback address.")
+            raise PacketLoopError(
+                "Peer must be a valid IPv4 loopback address."
+            )
 
         if (
             not isinstance(poll_interval, (int, float))
