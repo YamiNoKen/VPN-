@@ -91,7 +91,7 @@ button, a { font: inherit; }
   border-radius: 999px; background: #202b45; transition: background .35s;
 }
 :root[data-theme="light"] .theme-track { background: #dce6ff; }
-.theme-symbol { z-index: 1; width: 15px; color: #dce6ff; font-size: 14px; line-height: 1; text-align: center; transition: opacity .25s, transform .35s; }
+.theme-symbol { z-index: 1; width: 15px; color: #f5c542; font-size: 14px; line-height: 1; text-align: center; transition: opacity .25s, transform .35s; }
 .theme-symbol.sun { color: #e6a52e; }
 :root[data-theme="dark"] .theme-symbol.sun { opacity: .45; }
 :root[data-theme="light"] .theme-symbol.moon { opacity: .35; }
@@ -133,6 +133,7 @@ button, a { font: inherit; }
 .status-meta div { display: grid; gap: 7px; }
 .meta-label { color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: 1px; }
 .status-meta strong { font-size: 11px; }
+#overview, #connection, #traffic, #health { scroll-margin-top: 105px; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; margin: 34px 2px 15px; scroll-margin-top: 105px; }
 .section-heading h2, .activity-card h2 { margin: 7px 0 0; font-size: 18px; }
 .refresh-indicator { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; font-weight: 750; }
