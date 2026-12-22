@@ -1,5 +1,6 @@
 """Provide a simple client interface for the isolated MiniVPN core."""
 
+import ipaddress
 import math
 import threading
 
@@ -113,10 +114,8 @@ class VPNClient:
     def error(self) -> Exception | None:
         """Return the most recent client or packet-loop error."""
         with self._lock:
-            if self._manager is not None:
-                loop_error = self._manager.health.error_message
-                if loop_error is not None:
-                    return self._manager._packet_loop.error
+            if self._manager is not None and self._manager.error is not None:
+                return self._manager.error
             return self._error
 
     def connect(self) -> None:
@@ -212,11 +211,24 @@ class VPNClient:
         if (
             not isinstance(server_address, tuple)
             or len(server_address) != 2
-            or server_address != transport.local_address
-            and (
-                not isinstance(server_address[0], str)
-                or server_address[0] != "127.0.0.1"
+            or not isinstance(server_address[0], str)
+        ):
+            raise VPNClientError(
+                "Server address must be an IPv4 loopback address and port."
             )
+
+        try:
+            server_ip = ipaddress.ip_address(server_address[0])
+        except ValueError as error:
+            raise VPNClientError("Server IP address is invalid.") from error
+
+        server_port = server_address[1]
+        if (
+            server_ip.version != 4
+            or not server_ip.is_loopback
+            or not isinstance(server_port, int)
+            or isinstance(server_port, bool)
+            or not 1 <= server_port <= 65535
         ):
             raise VPNClientError(
                 "Server address must be an IPv4 loopback address and port."
