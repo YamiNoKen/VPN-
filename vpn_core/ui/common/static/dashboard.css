@@ -137,7 +137,7 @@ button, a { font: inherit; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; margin: 34px 2px 15px; scroll-margin-top: 105px; }
 .section-heading h2, .activity-card h2 { margin: 7px 0 0; font-size: 18px; }
 .refresh-indicator { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 9px; font-weight: 750; }
-.metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; }
+.metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
 .metric-card { padding: 19px; animation-delay: .08s; }
 .metric-top { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; font-weight: 650; }
 .metric-icon { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--accent); background: var(--glow); }
