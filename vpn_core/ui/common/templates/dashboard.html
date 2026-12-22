@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script defer src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</head>
+<body data-role="{{ role }}">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-mark">M</span><span>mini<span class="brand-accent">vpn</span><small>SECURE NETWORK LAB</small></span></a>
+      <div class="top-actions"><span class="environment"><i></i> LOCAL LAB</span><button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch color theme"><span class="theme-icon">☼</span><span class="theme-label">Light mode</span></button></div>
+    </header>
+    <section class="hero">
+      <div class="hero-copy"><div class="eyebrow"><span class="eyebrow-line"></span> CONTROL CENTER / {{ role|upper }}</div><h1>{{ "Client" if role == "client" else "Server" }}<br><span>dashboard.</span></h1><p>{{ "Manage your local VPN connection and monitor encrypted session activity." if role == "client" else "Monitor your local VPN server and its authenticated session activity." }}</p></div>
+      <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-outer"></div><div class="orbit orbit-inner"></div><div class="orbit-core"><span>M</span></div><i class="orbit-dot"></i></div>
+    </section>
+    <section class="status-card glass-card">
+      <div class="status-main"><div class="status-symbol"><span class="status-pulse"></span><span class="shield">◇</span></div><div><div class="card-kicker">CURRENT CONNECTION</div><div class="status-value" id="vpn-status">Loading</div><div class="status-caption" id="status-caption">Reading controller status…</div></div></div>
+      <div class="status-meta"><div><span class="meta-label">ROLE</span><strong>{{ role|title }}</strong></div><div><span class="meta-label">ENVIRONMENT</span><strong>Loopback only</strong></div><div><span class="meta-label">API</span><strong id="api-state">Checking</strong></div></div>
+    </section>
+    <section class="section-heading"><div><div class="card-kicker">LIVE TELEMETRY</div><h2>Session overview</h2></div><span class="refresh-indicator"><i></i> Auto refresh · 3s</span></section>
+    <section class="metrics-grid">
+      <article class="metric-card glass-card"><div class="metric-top"><span>Packets sent</span><span class="metric-icon">↑</span></div><strong id="packets-sent">—</strong><small>Outgoing packets</small></article>
+      <article class="metric-card glass-card"><div class="metric-top"><span>Packets received</span><span class="metric-icon">↓</span></div><strong id="packets-received">—</strong><small>Incoming packets</small></article>
+      <article class="metric-card glass-card"><div class="metric-top"><span>Data sent</span><span class="metric-icon">↗</span></div><strong id="bytes-sent">—</strong><small>Payload bytes</small></article>
+      <article class="metric-card glass-card"><div class="metric-top"><span>Data received</span><span class="metric-icon">↙</span></div><strong id="bytes-received">—</strong><small>Payload bytes</small></article>
+    </section>
+    <section class="bottom-grid">
+      <article class="glass-card detail-card"><div class="section-heading compact"><div><div class="card-kicker">CONNECTION DETAILS</div><h2>Health monitor</h2></div><span class="live-tag">LIVE</span></div><div class="detail-row"><span>Health</span><strong id="health-state">—</strong></div><div class="detail-row"><span>Uptime</span><strong id="uptime">—</strong></div><div class="detail-row"><span>Rejected packets</span><strong id="packets-rejected">—</strong></div><div class="detail-row"><span>Last activity</span><strong id="last-activity">—</strong></div></article>
+      <article class="glass-card activity-card"><div class="card-kicker">SYSTEM MESSAGE</div><h2 id="message-title">Waiting for telemetry</h2><p id="system-message">The dashboard is connected to Flask. Live values appear when a controller is supplied.</p><div class="message-footer"><span class="message-dot"></span><span id="last-updated">Not updated yet</span></div></article>
+    </section>
+    <footer><span>MINIVPN · PYTHON SECURITY PROJECT</span><span>Local isolated lab · No system routes modified</span></footer>
+  </main>
+</body>
+</html>
