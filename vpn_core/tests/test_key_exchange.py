@@ -99,7 +99,6 @@ def test_rejects_invalid_x25519_peer_key():
         )
 
 
-
 def test_both_sides_derive_matching_directional_keys():
     client_private, client_public = generate_ephemeral_key_pair()
     server_private, server_public = generate_ephemeral_key_pair()
