@@ -48,6 +48,11 @@ class ConnectionManager:
         return self._packet_loop.stats
 
     @property
+    def error(self) -> Exception | None:
+        """Return the packet-loop error, if one has occurred."""
+        return self._packet_loop.error
+
+    @property
     def health(self) -> ConnectionHealth:
         """Return a simple health snapshot for the dashboard."""
         status = self._packet_loop.status
