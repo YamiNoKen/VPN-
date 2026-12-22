@@ -2,7 +2,6 @@
 
 import hashlib
 
-from cryptography.exceptions import ExchangeError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import (
     X25519PrivateKey,
@@ -52,7 +51,7 @@ def derive_session_key(
             peer_public_key_bytes
         )
         shared_secret = private_key.exchange(peer_public_key)
-    except (ValueError, ExchangeError) as error:
+    except ValueError as error:
         raise KeyExchangeError("X25519 key exchange failed") from error
 
     salt = hashlib.sha256(
