@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
 )
 
 from network.connection import accept_client
-from network.packet_loop import PacketLoop, PacketLoopStatus
+from network.packet_loop import PacketLoop
 from network.transport import UDPTransport
 from network.tun import MemoryTUN
 from network.vpn_client import (
@@ -18,7 +18,7 @@ from network.vpn_client import (
 )
 
 
-def _start_server(client_transport, server_transport, client_identity):
+def _start_server(server_transport, client_identity):
     """Accept one authenticated test client in a background thread."""
     server_identity = Ed25519PrivateKey.generate()
     result = {}
@@ -47,7 +47,6 @@ def test_client_connects_and_forwards_synthetic_packets():
 
     try:
         server_identity, result, thread = _start_server(
-            client_transport,
             server_transport,
             client_identity,
         )
@@ -67,6 +66,7 @@ def test_client_connects_and_forwards_synthetic_packets():
         assert "error" not in result
 
         peer_address, server_session = result["connection"]
+        assert peer_address == client_transport.local_address
         server_loop = PacketLoop(
             server_transport,
             server_tun,
