@@ -1,0 +1,194 @@
+"""Run continuous packet forwarding over an isolated loopback connection."""
+
+import ipaddress
+import threading
+
+from crypto.session import Session, SessionError
+from network.transport import (
+    TransportError,
+    TransportTimeout,
+    UDPTransport,
+)
+from network.tun import MemoryTUN, TunError, TunTimeout
+
+
+class PacketLoopError(Exception):
+    """Raised when the packet-processing loop cannot run safely."""
+
+
+class PacketLoop:
+    """Forward synthetic packets in both directions until stopped."""
+
+    def __init__(
+        self,
+        transport: UDPTransport,
+        tun: MemoryTUN,
+        session: Session,
+        peer_address: tuple[str, int],
+        poll_interval: float = 0.05,
+    ) -> None:
+        """Store the isolated transport, adapter, session, and peer."""
+        self._validate_components(
+            transport, tun, session, peer_address, poll_interval
+        )
+        self._transport = transport
+        self._tun = tun
+        self._session = session
+        self._peer_address = peer_address
+        self._poll_interval = poll_interval
+        self._stop_event = threading.Event()
+        self._threads: list[threading.Thread] = []
+        self._error: Exception | None = None
+        self._running = False
+
+    @property
+    def is_running(self) -> bool:
+        """Return whether the forwarding threads are active."""
+        return self._running
+
+    @property
+    def error(self) -> Exception | None:
+        """Return the first error raised by a forwarding thread."""
+        return self._error
+
+    def start(self) -> None:
+        """Start one worker for outgoing and one for incoming packets."""
+        if self._running:
+            raise PacketLoopError("Packet loop is already running.")
+
+        if not self._session.is_active:
+            raise PacketLoopError("Session must be active before starting.")
+
+        self._stop_event.clear()
+        self._error = None
+        self._threads = [
+            threading.Thread(
+                target=self._send_loop,
+                name="minivpn-send",
+                daemon=True,
+            ),
+            threading.Thread(
+                target=self._receive_loop,
+                name="minivpn-receive",
+                daemon=True,
+            ),
+        ]
+
+        for thread in self._threads:
+            thread.start()
+
+        self._running = True
+
+    def stop(self, join_timeout: float = 2.0) -> None:
+        """Ask both workers to stop and wait for their completion."""
+        if (
+            not isinstance(join_timeout, (int, float))
+            or isinstance(join_timeout, bool)
+            or join_timeout <= 0
+        ):
+            raise PacketLoopError("Join timeout must be a positive number.")
+
+        self._stop_event.set()
+
+        for thread in self._threads:
+            thread.join(join_timeout)
+
+        if any(thread.is_alive() for thread in self._threads):
+            raise PacketLoopError("Packet workers did not stop in time.")
+
+        self._running = False
+
+    def _send_loop(self) -> None:
+        """Read synthetic packets and send encrypted records."""
+        while not self._stop_event.is_set():
+            try:
+                packet = self._tun.read_packet(
+                    timeout=self._poll_interval
+                )
+            except TunTimeout:
+                continue
+            except TunError as error:
+                self._set_error(error)
+                return
+
+            try:
+                record = self._session.encrypt(packet)
+                self._transport.send(record, self._peer_address)
+            except (SessionError, TransportError) as error:
+                self._set_error(error)
+                return
+
+    def _receive_loop(self) -> None:
+        """Receive records from the expected peer and write packets."""
+        while not self._stop_event.is_set():
+            try:
+                record, sender = self._transport.receive()
+            except TransportTimeout:
+                continue
+            except TransportError as error:
+                self._set_error(error)
+                return
+
+            if sender != self._peer_address:
+                continue
+
+            try:
+                packet = self._session.decrypt(record)
+                self._tun.write_packet(packet)
+            except (SessionError, TunError) as error:
+                self._set_error(error)
+                return
+
+    def _set_error(self, error: Exception) -> None:
+        """Store the first worker error and stop the other worker."""
+        if self._error is None:
+            self._error = error
+
+        self._stop_event.set()
+
+    @staticmethod
+    def _validate_components(
+        transport: UDPTransport,
+        tun: MemoryTUN,
+        session: Session,
+        peer_address: tuple[str, int],
+        poll_interval: float,
+    ) -> None:
+        """Require the loopback transport and in-memory TUN adapter."""
+        if not isinstance(transport, UDPTransport):
+            raise PacketLoopError("A UDPTransport instance is required.")
+
+        if not isinstance(tun, MemoryTUN):
+            raise PacketLoopError("A MemoryTUN instance is required.")
+
+        if not isinstance(session, Session):
+            raise PacketLoopError("A Session instance is required.")
+
+        if (
+            not isinstance(peer_address, tuple)
+            or len(peer_address) != 2
+            or not isinstance(peer_address[0], str)
+        ):
+            raise PacketLoopError("Peer address must be an (IP, port) tuple.")
+
+        try:
+            address = ipaddress.ip_address(peer_address[0])
+        except ValueError as error:
+            raise PacketLoopError("Peer IP address is invalid.") from error
+
+        port = peer_address[1]
+        if (
+            address.version != 4
+            or not address.is_loopback
+            or not isinstance(port, int)
+            or isinstance(port, bool)
+            or not 1 <= port <= 65535
+        ):
+            raise PacketLoopError("Peer must be a valid IPv4 loopback address.")
+
+        if (
+            not isinstance(poll_interval, (int, float))
+            or isinstance(poll_interval, bool)
+            or poll_interval <= 0
+        ):
+            raise PacketLoopError("Poll interval must be a positive number.")
