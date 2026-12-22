@@ -1,6 +1,7 @@
 """Move synthetic TUN packets through the encrypted loopback connection."""
 
-from crypto.session import Session\nfrom network.connection import (
+from crypto.session import Session
+from network.connection import (
     NetworkConnectionError,
     receive_decrypted,
     send_encrypted,
