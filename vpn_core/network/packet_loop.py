@@ -28,6 +28,14 @@ class PacketLoopStats:
     is_running: bool
 
 
+class PacketLoopStatus:
+    """Available packet-loop lifecycle states."""
+
+    STOPPED = "STOPPED"
+    RUNNING = "RUNNING"
+    ERROR = "ERROR"
+
+
 class PacketLoopError(Exception):
     """Raised when the packet-processing loop cannot run safely."""
 
@@ -56,6 +64,8 @@ class PacketLoop:
         self._threads: list[threading.Thread] = []
         self._error: Exception | None = None
         self._running = False
+        self._status = PacketLoopStatus.STOPPED
+        self._active_workers = 0
         self._stats_lock = threading.Lock()
         self._packets_sent = 0
         self._packets_received = 0
@@ -67,8 +77,15 @@ class PacketLoop:
 
     @property
     def is_running(self) -> bool:
-        """Return whether the forwarding threads are active."""
-        return self._running
+        """Return whether the packet loop is running."""
+        with self._stats_lock:
+            return self._running
+
+    @property
+    def status(self) -> str:
+        """Return STOPPED, RUNNING, or ERROR."""
+        with self._stats_lock:
+            return self._status
 
     @property
     def stats(self) -> PacketLoopStats:
@@ -105,6 +122,9 @@ class PacketLoop:
         self._error = None
         with self._stats_lock:
             self._started_at = time.monotonic()
+            self._active_workers = 2
+            self._running = True
+            self._status = PacketLoopStatus.RUNNING
         self._threads = [
             threading.Thread(
                 target=self._send_loop,
@@ -120,8 +140,6 @@ class PacketLoop:
 
         for thread in self._threads:
             thread.start()
-
-        self._running = True
 
     def stop(self, join_timeout: float = 2.0) -> None:
         """Ask both workers to stop and wait for their completion."""
@@ -142,12 +160,10 @@ class PacketLoop:
             raise PacketLoopError("Packet workers did not stop in time.")
 
         with self._stats_lock:
-            if self._started_at is not None:
-                self._uptime_seconds += (
-                    time.monotonic() - self._started_at
-                )
-                self._started_at = None
+            self._finish_uptime()
             self._running = False
+            if self._status != PacketLoopStatus.ERROR:
+                self._status = PacketLoopStatus.STOPPED
 
     def _send_loop(self) -> None:
         """Read synthetic packets and send encrypted records."""
@@ -203,12 +219,38 @@ class PacketLoop:
                 self._set_error(error)
                 return
 
+    def _check_session(self) -> bool:
+        """Stop the loop if its session has been closed externally."""
+        if self._session.is_active:
+            return True
+
+        self._set_error(SessionError("Session became inactive."))
+        return False
+
     def _set_error(self, error: Exception) -> None:
-        """Store the first worker error and stop the other worker."""
-        if self._error is None:
-            self._error = error
+        """Record a worker error and request both workers to stop."""
+        with self._stats_lock:
+            if self._error is None:
+                self._error = error
+            self._status = PacketLoopStatus.ERROR
 
         self._stop_event.set()
+
+    def _worker_finished(self) -> None:
+        """Update lifecycle state after one forwarding worker exits."""
+        with self._stats_lock:
+            self._active_workers = max(0, self._active_workers - 1)
+            if self._active_workers == 0:
+                self._running = False
+                self._finish_uptime()
+                if self._status == PacketLoopStatus.RUNNING:
+                    self._status = PacketLoopStatus.STOPPED
+
+    def _finish_uptime(self) -> None:
+        """Freeze uptime when the last worker has stopped."""
+        if self._started_at is not None:
+            self._uptime_seconds += time.monotonic() - self._started_at
+            self._started_at = None
 
     @staticmethod
     def _validate_components(
