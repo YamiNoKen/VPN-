@@ -145,3 +145,14 @@ def test_server_control_endpoint_runs_start_action():
     assert response.status_code == 200
     assert response.get_json()["message"] == "Start action completed."
     assert calls == ["start"]
+
+def test_dashboard_renders_connection_indicator_and_timestamp():
+    app = create_status_app(FakeEndpoint(), "client")
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'id="vpn-status"' in response.data
+    assert b'aria-live="polite"' in response.data
+    assert b'id="state-observed"' in response.data
+
