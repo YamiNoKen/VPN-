@@ -105,6 +105,33 @@ class UDPTransport:
 
         return data, (sender[0], sender[1])
 
+    def discard_pending(self) -> int:
+        """Discard queued datagrams before a new handshake begins.
+
+        Call this only when no worker thread is receiving from the socket.
+        """
+        self._ensure_open()
+        previous_timeout = self._socket.gettimeout()
+        discarded = 0
+
+        try:
+            self._socket.setblocking(False)
+            while True:
+                try:
+                    self._socket.recvfrom(MAX_DATAGRAM_SIZE)
+                    discarded += 1
+                except BlockingIOError:
+                    break
+        except OSError as error:
+            raise TransportError(
+                "Could not clear pending UDP datagrams."
+            ) from error
+        finally:
+            if not self._closed:
+                self._socket.settimeout(previous_timeout)
+
+        return discarded
+
     def close(self) -> None:
         """Close the socket. Calling close more than once is safe."""
         if not self._closed:
