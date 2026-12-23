@@ -101,3 +101,28 @@ def test_transport_rejects_invalid_port():
     for port in (-1, 65536, True, "9000"):
         with pytest.raises(TransportError):
             UDPTransport(port=port)
+
+def test_discard_pending_removes_queued_datagrams():
+    sender = UDPTransport()
+    receiver = UDPTransport(timeout=0.2)
+
+    try:
+        sender.send(b"old packet one", receiver.local_address)
+        sender.send(b"old packet two", receiver.local_address)
+
+        discarded = receiver.discard_pending()
+
+        assert discarded == 2
+        with pytest.raises(TransportTimeout):
+            receiver.receive()
+    finally:
+        sender.close()
+        receiver.close()
+
+
+def test_discard_pending_preserves_socket_timeout():
+    with UDPTransport(timeout=0.2) as transport:
+        transport.discard_pending()
+
+        with pytest.raises(TransportTimeout):
+            transport.receive()
