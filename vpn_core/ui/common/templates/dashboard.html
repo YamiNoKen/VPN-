@@ -63,7 +63,7 @@
             <div class="status-symbol"><span class="status-pulse"></span><span class="shield">◇</span></div>
             <div>
               <div class="card-kicker">CONNECTION STATUS</div>
-              <div class="status-value" id="vpn-status">Loading</div>
+              <div class="status-value status-indicator" id="vpn-status" role="status" aria-live="polite" data-state="UNKNOWN"><span class="state-dot" id="status-dot"></span><span id="vpn-status-text">Loading</span></div>
               <div class="status-caption" id="status-caption">Reading controller status…</div>
             </div>
           </div>
@@ -150,6 +150,7 @@
             <div class="detail-row"><span>Uptime</span><strong id="uptime">—</strong></div>
             <div class="detail-row"><span>Rejected packets</span><strong id="packets-rejected">—</strong></div>
             <div class="detail-row"><span>Last activity</span><strong id="last-activity">—</strong></div>
+            <div class="detail-row"><span>State observed</span><strong id="state-observed">—</strong></div>
           </article>
           <article class="glass-card activity-card">
             <div class="card-kicker">SYSTEM STATUS</div>
