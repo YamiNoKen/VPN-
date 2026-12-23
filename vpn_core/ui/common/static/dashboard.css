@@ -246,3 +246,83 @@ footer { display: flex; justify-content: space-between; gap: 15px; padding: 26px
   .action-button { flex: 1; }
 }
 .control-copy .control-feedback.control-error { color: #e06a78; }
+
+
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  min-height: 34px;
+  margin-top: 5px;
+  padding: 3px 12px 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-size: 16px;
+  transition: border-color .25s, background .25s, color .25s;
+}
+.state-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--muted) 14%, transparent);
+}
+.status-indicator[data-state="CONNECTED"] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 35%, var(--line));
+}
+.status-indicator[data-state="CONNECTED"] .state-dot {
+  background: var(--good);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 16%, transparent);
+  animation: status-glow 2s ease-in-out infinite;
+}
+.status-indicator[data-state="LISTENING"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+.status-indicator[data-state="LISTENING"] .state-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.status-indicator[data-state="CONNECTING"] {
+  color: #e6ad48;
+  border-color: color-mix(in srgb, #e6ad48 35%, var(--line));
+}
+.status-indicator[data-state="CONNECTING"] .state-dot {
+  background: #e6ad48;
+  animation: status-glow 1s ease-in-out infinite;
+}
+.status-indicator[data-state="INACTIVE"] {
+  color: #e6ad48;
+  border-color: color-mix(in srgb, #e6ad48 35%, var(--line));
+}
+.status-indicator[data-state="INACTIVE"] .state-dot {
+  background: #e6ad48;
+}
+.status-indicator[data-state="ERROR"],
+.status-indicator[data-state="API_UNAVAILABLE"] {
+  color: #e06a78;
+  border-color: color-mix(in srgb, #e06a78 35%, var(--line));
+}
+.status-indicator[data-state="ERROR"] .state-dot,
+.status-indicator[data-state="API_UNAVAILABLE"] .state-dot {
+  background: #e06a78;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #e06a78 16%, transparent);
+}
+.status-indicator[data-state="DISCONNECTED"],
+.status-indicator[data-state="STOPPED"] {
+  color: var(--muted);
+}
+.status-indicator[data-state="DISCONNECTED"] .state-dot,
+.status-indicator[data-state="STOPPED"] .state-dot {
+  background: var(--muted);
+}
+@keyframes status-glow {
+  50% { box-shadow: 0 0 0 7px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-indicator .state-dot { animation: none !important; }
+}
