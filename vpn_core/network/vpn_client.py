@@ -134,6 +134,7 @@ class VPNClient:
             session = None
 
             try:
+                self._transport.discard_pending()
                 session = connect_client(
                     self._transport,
                     self._server_address,
@@ -157,7 +158,8 @@ class VPNClient:
                 self._status = VPNClientStatus.ERROR
                 self._error = error
                 raise VPNClientError(
-                    "Could not establish the VPN client connection."
+                    "Could not establish the VPN client connection: "
+                    f"{error}"
                 ) from error
 
             self._session = session
