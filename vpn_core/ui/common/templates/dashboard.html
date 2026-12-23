@@ -83,11 +83,11 @@
           </div>
           <div class="control-actions">
             {% if role == "client" %}
-            <button class="action-button primary-action" id="connect-button" type="button">Connect</button>
-            <button class="action-button secondary-action" id="disconnect-button" type="button">Disconnect</button>
+            <button class="action-button primary-action" id="connect-button" type="button" disabled>Connect</button>
+            <button class="action-button secondary-action" id="disconnect-button" type="button" disabled>Disconnect</button>
             {% else %}
-            <button class="action-button primary-action" id="start-button" type="button">Start Server</button>
-            <button class="action-button secondary-action" id="stop-button" type="button">Stop Server</button>
+            <button class="action-button primary-action" id="start-button" type="button" disabled>Start Server</button>
+            <button class="action-button secondary-action" id="stop-button" type="button" disabled>Stop Server</button>
             {% endif %}
           </div>
         </section>
