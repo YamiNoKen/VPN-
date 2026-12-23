@@ -118,8 +118,13 @@
       await refresh();
     } finally {
       button.textContent = originalText;
-      const status = document.getElementById("vpn-status").textContent;
-      updateControlButtons(status);
+      const apiState = document.getElementById("api-state").textContent;
+      if (apiState === "Offline") {
+        controlButtons.forEach((item) => { item.disabled = true; });
+      } else {
+        const status = document.getElementById("vpn-status").textContent;
+        updateControlButtons(status);
+      }
     }
   }
 
