@@ -156,3 +156,89 @@ def test_dashboard_renders_connection_indicator_and_timestamp():
     assert b'id="vpn-status"' in response.data
     assert b'aria-live="polite"' in response.data
     assert b'id="state-observed"' in response.data
+
+
+def test_event_api_records_initial_dashboard_event():
+    app = create_status_app(FakeEndpoint(), "client")
+
+    response = app.test_client().get("/api/events")
+
+    assert response.status_code == 200
+    events = response.get_json()["events"]
+    assert events[0]["message"] == "Client dashboard initialized"
+    assert events[0]["level"] == "INFO"
+    assert events[0]["timestamp"]
+
+
+def test_event_api_records_connection_state_changes_once():
+    endpoint = FakeEndpoint()
+    app = create_status_app(endpoint, "client")
+    client = app.test_client()
+
+    client.get("/api/status")
+    client.get("/api/status")
+    endpoint.status = "INACTIVE"
+    client.get("/api/status")
+
+    events = client.get("/api/events").get_json()["events"]
+    messages = [event["message"] for event in events]
+    assert messages.count("VPN connection established") == 1
+    assert messages.count("VPN connection became inactive") == 1
+    assert events[0]["level"] == "WARNING"
+
+
+def test_event_api_records_successful_control_action():
+    app = create_status_app(
+        FakeEndpoint(),
+        "client",
+        actions={"connect": lambda: None},
+    )
+    client = app.test_client()
+
+    response = client.post("/api/control/connect")
+
+    assert response.status_code == 200
+    events = client.get("/api/events").get_json()["events"]
+    assert events[0]["message"] == "Connect action completed"
+
+
+def test_event_api_records_control_errors():
+    def fail_to_connect():
+        raise RuntimeError("Handshake failed")
+
+    app = create_status_app(
+        FakeEndpoint(),
+        "client",
+        actions={"connect": fail_to_connect},
+    )
+    client = app.test_client()
+
+    client.post("/api/control/connect")
+
+    events = client.get("/api/events").get_json()["events"]
+    assert events[0]["level"] == "ERROR"
+    assert events[0]["message"] == "Connect failed: Handshake failed"
+
+
+def test_event_api_clear_keeps_a_confirmation_event():
+    client = create_status_app(
+        FakeEndpoint(), "server"
+    ).test_client()
+
+    response = client.post("/api/events/clear")
+
+    assert response.status_code == 200
+    events = client.get("/api/events").get_json()["events"]
+    assert len(events) == 1
+    assert events[0]["message"] == "Event history cleared"
+
+
+def test_dashboard_renders_event_history_section():
+    app = create_status_app(FakeEndpoint(), "server")
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'id="events"' in response.data
+    assert b'id="event-list"' in response.data
+    assert b'id="clear-events"' in response.data
