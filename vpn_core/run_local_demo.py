@@ -119,6 +119,12 @@ def main() -> None:
 
         exchange_synthetic_packets(vpn)
 
+        def disconnect_local_client() -> None:
+            """Disconnect the client and reopen the server listener."""
+            vpn.client.disconnect()
+            vpn.server.stop()
+            vpn.server.start()
+
         def stop_local_server() -> None:
             """Disconnect the demo client before stopping its server."""
             vpn.client.disconnect()
@@ -129,7 +135,7 @@ def main() -> None:
                 vpn.client,
                 actions={
                     "connect": vpn.client.connect,
-                    "disconnect": vpn.client.disconnect,
+                    "disconnect": disconnect_local_client,
                 },
             ),
             CLIENT_HOST,
