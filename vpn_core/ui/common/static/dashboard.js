@@ -78,15 +78,16 @@
   function updateControlButtons(status) {
     if (role === "client") {
       const connected = status === "CONNECTED";
+      const canDisconnect = ["CONNECTED", "INACTIVE", "ERROR"].includes(status);
       const busy = status === "CONNECTING";
       const connectButton = document.getElementById("connect-button");
       const disconnectButton = document.getElementById("disconnect-button");
       if (connectButton) connectButton.disabled = connected || busy;
-      if (disconnectButton) disconnectButton.disabled = !connected || busy;
+      if (disconnectButton) disconnectButton.disabled = !canDisconnect || busy;
       return;
     }
 
-    const active = ["LISTENING", "CONNECTED", "INACTIVE"].includes(status);
+    const active = ["LISTENING", "CONNECTED", "INACTIVE", "ERROR"].includes(status);
     const startButton = document.getElementById("start-button");
     const stopButton = document.getElementById("stop-button");
     if (startButton) startButton.disabled = active;
