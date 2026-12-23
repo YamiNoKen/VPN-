@@ -64,6 +64,29 @@
     document.getElementById(id).textContent = value;
   }
 
+  let previousStatus = null;
+
+  function updateConnectionIndicator(rawStatus) {
+    const status = String(rawStatus || "UNKNOWN").toUpperCase();
+    const labels = {
+      DISCONNECTED: "Disconnected",
+      CONNECTING: "Connecting",
+      CONNECTED: "Connected",
+      INACTIVE: "Inactive",
+      ERROR: "Error",
+      STOPPED: "Stopped",
+      LISTENING: "Listening",
+      API_UNAVAILABLE: "API unavailable"
+    };
+    const indicator = document.getElementById("vpn-status");
+    indicator.dataset.state = status;
+    setText("vpn-status-text", labels[status] || status.replaceAll("_", " "));
+    if (status !== previousStatus) {
+      setText("state-observed", new Date().toLocaleTimeString());
+      previousStatus = status;
+    }
+  }
+
   const controlFeedback = document.getElementById("control-feedback");
   const controlButtons = Array.from(
     document.querySelectorAll(".action-button")
@@ -122,7 +145,7 @@
       if (apiState === "Offline") {
         controlButtons.forEach((item) => { item.disabled = true; });
       } else {
-        const status = document.getElementById("vpn-status").textContent;
+        const status = document.getElementById("vpn-status").dataset.state;
         updateControlButtons(status);
       }
     }
@@ -213,8 +236,8 @@
       const stats = data.stats || {};
       const health = data.health || {};
       setText("api-state", "Online");
-      setText("vpn-status", data.status || "Unknown");
-      updateControlButtons(data.status || "Unknown");
+      updateConnectionIndicator(data.status || "UNKNOWN");
+      updateControlButtons(data.status || "UNKNOWN");
       setText(
         "status-caption",
         data.error ? data.error.message :
@@ -281,7 +304,7 @@
       setText("upload-rate", "—");
       setText("download-rate", "—");
       setText("api-state", "Offline");
-      setText("vpn-status", "API unavailable");
+      updateConnectionIndicator("API_UNAVAILABLE");
       controlButtons.forEach((item) => { item.disabled = true; });
       setText("status-caption", "The status endpoint could not be reached.");
       setText("message-title", "Waiting for backend");
