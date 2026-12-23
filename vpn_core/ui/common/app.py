@@ -152,19 +152,19 @@ def create_status_app(
         try:
             handler()
         except Exception as error:
+            payload = serialize_endpoint(endpoint_instance, role)
+            observe_status(payload)
             add_event(
                 f"{action.capitalize()} failed: {error}", "ERROR"
             )
-            payload = serialize_endpoint(endpoint_instance, role)
-            observe_status(payload)
             return jsonify({
                 "error": str(error),
                 "status": payload,
             }), 409
 
         payload = serialize_endpoint(endpoint_instance, role)
-        add_event(f"{action.capitalize()} action completed")
         observe_status(payload)
+        add_event(f"{action.capitalize()} action completed")
         return jsonify({
             "message": f"{action.capitalize()} action completed.",
             "status": payload,
