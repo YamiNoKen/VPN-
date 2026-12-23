@@ -181,6 +181,7 @@ def test_server_rejects_invalid_key_configuration():
         transport.close()
         tun.close()
 
+
 def test_server_restart_accepts_client_after_stale_packets():
     server_transport = UDPTransport(timeout=0.05)
     client_transport = UDPTransport(timeout=0.1)
