@@ -165,6 +165,69 @@
     }
   });
 
+  const eventList = document.getElementById("event-list");
+  const clearEventsButton = document.getElementById("clear-events");
+
+  function renderEvents(events) {
+    eventList.replaceChildren();
+    if (!events.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-events";
+      empty.textContent = "No events recorded yet.";
+      eventList.appendChild(empty);
+      return;
+    }
+
+    events.forEach((event) => {
+      const row = document.createElement("div");
+      row.className = "event-row";
+
+      const time = document.createElement("time");
+      time.className = "event-time";
+      time.dateTime = event.timestamp;
+      time.textContent = new Date(event.timestamp).toLocaleTimeString();
+
+      const level = document.createElement("span");
+      level.className = "event-level level-" +
+        String(event.level || "INFO").toLowerCase();
+      level.textContent = event.level || "INFO";
+
+      const message = document.createElement("span");
+      message.className = "event-message";
+      message.textContent = event.message || "Unknown event";
+
+      row.append(time, level, message);
+      eventList.appendChild(row);
+    });
+  }
+
+  async function refreshEvents() {
+    try {
+      const response = await fetch("/api/events", { cache: "no-store" });
+      if (!response.ok) throw new Error("Event API unavailable");
+      const data = await response.json();
+      renderEvents(data.events || []);
+    } catch (error) {
+      eventList.textContent = "Could not load event history.";
+    }
+  }
+
+  clearEventsButton.addEventListener("click", async () => {
+    clearEventsButton.disabled = true;
+    try {
+      const response = await fetch("/api/events/clear", {
+        method: "POST",
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("Could not clear event history.");
+      await refreshEvents();
+    } catch (error) {
+      eventList.textContent = error.message;
+    } finally {
+      clearEventsButton.disabled = false;
+    }
+  });
+
   let previousTraffic = null;
   const trafficHistory = [];
   const historyLimit = 20;
@@ -299,6 +362,7 @@
             " telemetry is read from the Python controller."
       );
       setText("last-updated", "Updated " + new Date().toLocaleTimeString());
+      await refreshEvents();
     } catch (error) {
       previousTraffic = null;
       setText("upload-rate", "—");
