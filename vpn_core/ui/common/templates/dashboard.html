@@ -25,6 +25,7 @@
         <a class="nav-link" href="#connection"><span class="nav-icon">◇</span><span>Connection</span></a>
         <a class="nav-link" href="#traffic"><span class="nav-icon">↗</span><span>Traffic</span></a>
         <a class="nav-link" href="#health"><span class="nav-icon">◎</span><span>Health</span></a>
+        <a class="nav-link" href="#events"><span class="nav-icon">≡</span><span>Events</span></a>
       </nav>
 
       <div class="sidebar-bottom">
@@ -141,6 +142,21 @@
             </svg>
           </div>
           <p class="chart-footnote">Rates are calculated from successive dashboard readings. History is kept in this browser tab.</p>
+        </section>
+
+        <section class="event-card glass-card" id="events">
+          <div class="section-heading event-heading">
+            <div>
+              <div class="card-kicker">ACTIVITY HISTORY</div>
+              <h2>Connection events</h2>
+            </div>
+            <button class="clear-events-button" id="clear-events"
+                    type="button">Clear history</button>
+          </div>
+          <p class="event-description">Lifecycle changes and controller errors · newest first</p>
+          <div class="event-list" id="event-list" aria-live="polite">
+            <p class="empty-events">Loading event history…</p>
+          </div>
         </section>
 
         <section class="bottom-grid">
