@@ -74,7 +74,9 @@ def create_status_app(
     def control(action: str):
         """Run one allowed lifecycle action and return updated status."""
         if action not in allowed_actions:
-            return jsonify({"error": "Action is not available for this role."}), 404
+            return jsonify({
+                "error": "Action is not available for this role."
+            }), 404
 
         endpoint_instance = app.config["VPN_ENDPOINT"]
         handler = app.config["VPN_ACTIONS"].get(action)
