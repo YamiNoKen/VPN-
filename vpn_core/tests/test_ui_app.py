@@ -82,3 +82,51 @@ def test_status_app_rejects_invalid_role():
 def test_status_app_requires_controller_interface():
     with pytest.raises(TypeError, match="status"):
         create_status_app(object(), "client")
+
+
+def test_client_control_endpoint_runs_allowed_action():
+    calls = []
+    app = create_status_app(
+        FakeEndpoint(),
+        "client",
+        actions={"connect": lambda: calls.append("connect")},
+    )
+
+    response = app.test_client().post("/api/control/connect")
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == "Connect action completed."
+    assert calls == ["connect"]
+
+
+def test_server_control_endpoint_rejects_client_action():
+    app = create_status_app(FakeEndpoint(), "server")
+
+    response = app.test_client().post("/api/control/connect")
+
+    assert response.status_code == 404
+
+
+def test_control_endpoint_reports_action_failure():
+    def fail_to_connect():
+        raise RuntimeError("Handshake failed")
+
+    app = create_status_app(
+        FakeEndpoint(),
+        "client",
+        actions={"connect": fail_to_connect},
+    )
+
+    response = app.test_client().post("/api/control/connect")
+
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "Handshake failed"
+    assert response.get_json()["status"]["status"] == "CONNECTED"
+
+
+def test_control_endpoint_reports_missing_action():
+    app = create_status_app(FakeEndpoint(), "client")
+
+    response = app.test_client().post("/api/control/connect")
+
+    assert response.status_code == 501
