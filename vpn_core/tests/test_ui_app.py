@@ -130,3 +130,18 @@ def test_control_endpoint_reports_missing_action():
     response = app.test_client().post("/api/control/connect")
 
     assert response.status_code == 501
+
+
+def test_server_control_endpoint_runs_start_action():
+    calls = []
+    app = create_status_app(
+        FakeEndpoint(),
+        "server",
+        actions={"start": lambda: calls.append("start")},
+    )
+
+    response = app.test_client().post("/api/control/start")
+
+    assert response.status_code == 200
+    assert response.get_json()["message"] == "Start action completed."
+    assert calls == ["start"]
