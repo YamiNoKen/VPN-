@@ -122,6 +122,7 @@ class VPNServer:
             self._manager = None
             self._session = None
             self._error = None
+            self._transport.discard_pending()
             self._stop_event.clear()
             self._status = VPNServerStatus.LISTENING
             self._thread = threading.Thread(
