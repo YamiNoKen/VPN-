@@ -102,6 +102,7 @@ def test_transport_rejects_invalid_port():
         with pytest.raises(TransportError):
             UDPTransport(port=port)
 
+
 def test_discard_pending_removes_queued_datagrams():
     sender = UDPTransport()
     receiver = UDPTransport(timeout=0.2)
