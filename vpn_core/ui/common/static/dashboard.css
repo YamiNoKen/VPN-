@@ -245,3 +245,4 @@ footer { display: flex; justify-content: space-between; gap: 15px; padding: 26px
   .control-actions { width: 100%; }
   .action-button { flex: 1; }
 }
+.control-copy .control-feedback.control-error { color: #e06a78; }
