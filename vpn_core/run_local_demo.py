@@ -119,14 +119,31 @@ def main() -> None:
 
         exchange_synthetic_packets(vpn)
 
+        def stop_local_server() -> None:
+            """Disconnect the demo client before stopping its server."""
+            vpn.client.disconnect()
+            vpn.server.stop()
+
         client_http, _ = start_dashboard(
-            create_client_app(vpn.client),
+            create_client_app(
+                vpn.client,
+                actions={
+                    "connect": vpn.client.connect,
+                    "disconnect": vpn.client.disconnect,
+                },
+            ),
             CLIENT_HOST,
             CLIENT_PORT,
             "minivpn-client-dashboard",
         )
         server_http, _ = start_dashboard(
-            create_server_app(vpn.server),
+            create_server_app(
+                vpn.server,
+                actions={
+                    "start": vpn.server.start,
+                    "stop": stop_local_server,
+                },
+            ),
             SERVER_HOST,
             SERVER_PORT,
             "minivpn-server-dashboard",
