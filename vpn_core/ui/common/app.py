@@ -1,6 +1,9 @@
 """Create a Flask dashboard and lifecycle-control API."""
 
+from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
+import threading
 from typing import Callable
 
 from flask import Flask, jsonify, render_template
@@ -40,6 +43,52 @@ def create_status_app(
     app.config["VPN_ENDPOINT"] = endpoint
     app.config["VPN_ROLE"] = role
     app.config["VPN_ACTIONS"] = control_actions
+    event_history = deque(maxlen=100)
+    event_lock = threading.Lock()
+    previous_status = None
+    next_event_id = 1
+
+    def add_event(message: str, level: str = "INFO") -> None:
+        """Store one timestamped dashboard event."""
+        nonlocal next_event_id
+        event = {
+            "id": next_event_id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": level,
+            "message": message,
+        }
+        with event_lock:
+            event_history.append(event)
+            next_event_id += 1
+
+    def observe_status(payload: dict) -> None:
+        """Record lifecycle changes observed through the status API."""
+        nonlocal previous_status
+        current_status = str(payload.get("status") or "UNKNOWN").upper()
+        if current_status == previous_status:
+            return
+
+        messages = {
+            "CONNECTED": "VPN connection established",
+            "DISCONNECTED": "VPN client disconnected",
+            "CONNECTING": "VPN connection attempt started",
+            "LISTENING": "VPN server is listening",
+            "STOPPED": "VPN server stopped",
+            "INACTIVE": "VPN connection became inactive",
+            "ERROR": "VPN controller entered an error state",
+        }
+        message = messages.get(
+            current_status, f"VPN state changed to {current_status}"
+        )
+        level = (
+            "ERROR" if current_status == "ERROR"
+            else "WARNING" if current_status == "INACTIVE"
+            else "INFO"
+        )
+        add_event(message, level)
+        previous_status = current_status
+
+    add_event(f"{role.title()} dashboard initialized")
 
     @app.get("/")
     def dashboard():
@@ -58,9 +107,23 @@ def create_status_app(
     @app.get("/api/status")
     def status():
         """Return current endpoint status and connection health."""
-        return jsonify(
-            serialize_endpoint(app.config["VPN_ENDPOINT"], role)
-        )
+        payload = serialize_endpoint(app.config["VPN_ENDPOINT"], role)
+        observe_status(payload)
+        return jsonify(payload)
+
+    @app.get("/api/events")
+    def events():
+        """Return the most recent dashboard events, newest first."""
+        with event_lock:
+            return jsonify({"events": list(reversed(event_history))})
+
+    @app.post("/api/events/clear")
+    def clear_events():
+        """Clear the visible event history."""
+        with event_lock:
+            event_history.clear()
+        add_event("Event history cleared")
+        return jsonify({"message": "Event history cleared."})
 
     @app.get("/api/traffic")
     def traffic():
@@ -89,14 +152,22 @@ def create_status_app(
         try:
             handler()
         except Exception as error:
+            add_event(
+                f"{action.capitalize()} failed: {error}", "ERROR"
+            )
+            payload = serialize_endpoint(endpoint_instance, role)
+            observe_status(payload)
             return jsonify({
                 "error": str(error),
-                "status": serialize_endpoint(endpoint_instance, role),
+                "status": payload,
             }), 409
 
+        payload = serialize_endpoint(endpoint_instance, role)
+        add_event(f"{action.capitalize()} action completed")
+        observe_status(payload)
         return jsonify({
             "message": f"{action.capitalize()} action completed.",
-            "status": serialize_endpoint(endpoint_instance, role),
+            "status": payload,
         })
 
     return app
