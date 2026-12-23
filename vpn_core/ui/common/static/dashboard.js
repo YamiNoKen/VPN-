@@ -87,11 +87,11 @@
       return;
     }
 
-    const active = ["LISTENING", "CONNECTED", "INACTIVE", "ERROR"].includes(status);
+    const active = ["LISTENING", "CONNECTED", "INACTIVE"].includes(status);
     const startButton = document.getElementById("start-button");
     const stopButton = document.getElementById("stop-button");
     if (startButton) startButton.disabled = active;
-    if (stopButton) stopButton.disabled = !active;
+    if (stopButton) stopButton.disabled = !active && status !== "ERROR";
   }
 
   async function runControl(action, button) {
