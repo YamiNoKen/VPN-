@@ -2,3 +2,8 @@
 Flask
 streamlit
 requests
+
+# AI / traffic-analysis track (yassine-ai-analysis branch)
+pandas
+numpy
+scikit-learn

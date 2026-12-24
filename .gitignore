@@ -29,6 +29,11 @@ keys/
 logs/
 *.log
 
+# Generated datasets and models (regenerate via dataset/dataset.py)
+dataset/*.csv
+models/*.joblib
+models/*.pkl
+
 # Editor / OS files
 .vscode/
 .idea/
